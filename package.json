@@ -17,8 +17,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check:network": "node scripts/check-no-network.mjs",
     "test": "npm run check:network && vitest run",
-    "dist": "npm run build && electron-builder --win portable",
-    "dist:store": "node scripts/check-store-config.mjs && npm run build && electron-builder --win appx"
+    "dist": "npm run build && electron-builder --win portable"
   },
   "build": {
     "appId": "app.vigilo.scanner",
@@ -34,18 +33,6 @@
     "win": {
       "target": "portable",
       "icon": "build/icon.png"
-    },
-    "appx": {
-      "identityName": "PASTE_PACKAGE_IDENTITY_NAME",
-      "publisher": "CN=PASTE_PUBLISHER_ID",
-      "publisherDisplayName": "PASTE_PUBLISHER_DISPLAY_NAME",
-      "applicationId": "Vigilo",
-      "displayName": "Vigilo",
-      "backgroundColor": "#07080c",
-      "languages": [
-        "en-US"
-      ],
-      "showNameOnTiles": false
     }
   },
   "dependencies": {
