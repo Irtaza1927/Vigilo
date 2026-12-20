@@ -1,6 +1,6 @@
 // small reusable ui building blocks: cards, pills, buttons, counters and the logo.
 
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { animate, motion } from 'motion/react';
 import type { CheckStatus, Severity } from '../../shared/types';
 import { SEVERITY, STATUS } from '../lib/meta';
@@ -81,16 +81,18 @@ export function CountUp({ value, className = '' }: { value: number; className?: 
 
 /** the vigilo shield logo. */
 export function Logo({ size = 28 }: { size?: number }) {
+  // each logo needs its own gradient id; a shared id breaks when another copy is hidden
+  const id = `vg-logo-${useId().replace(/:/g, '')}`;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <defs>
-        <linearGradient id="vg-logo" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#5eead4" />
           <stop offset="1" stopColor="#a78bfa" />
         </linearGradient>
       </defs>
-      <path d="M32 4 54 12v18c0 14-9.5 24.5-22 30C19.5 54.5 10 44 10 30V12z" fill="none" stroke="url(#vg-logo)" strokeWidth="4.5" strokeLinejoin="round" />
-      <circle cx="32" cy="30" r="8" fill="url(#vg-logo)" />
+      <path d="M32 4 54 12v18c0 14-9.5 24.5-22 30C19.5 54.5 10 44 10 30V12z" fill="none" stroke={`url(#${id})`} strokeWidth="4.5" strokeLinejoin="round" />
+      <circle cx="32" cy="30" r="8" fill={`url(#${id})`} />
     </svg>
   );
 }

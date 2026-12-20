@@ -63,7 +63,8 @@ export function CoverageMap() {
         })}
       </div>
 
-      <div className="mt-5 overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60">
+      <p className="mt-4 text-xs text-ink-400 lg:hidden">Swipe sideways to see all tactics.</p>
+      <div className="mt-2 overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60 lg:mt-5">
         <div className="grid min-w-[980px] divide-x divide-white/[0.06]" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))` }} onMouseLeave={() => setTech(null)}>
           {columns.map((col) => (
             <div key={col.tactic} className="min-w-0">

@@ -42,7 +42,7 @@ function ErrorBanner() {
   const { error, dismissError } = useStore();
   if (!error) return null;
   return (
-    <div className="mx-8 mt-6 flex items-center gap-3 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-[#fecaca]">
+    <div className="mx-4 mt-6 flex items-center gap-3 rounded-2xl md:mx-8 border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-[#fecaca]">
       <TriangleAlert size={16} />
       <span className="flex-1">{error}</span>
       <button onClick={dismissError} className="no-drag" aria-label="Dismiss">
@@ -76,16 +76,16 @@ function ViewerBar({ bundle, onClose }: { bundle: ScanBundle; onClose: () => voi
   const [info, setInfo] = useState(false);
   return (
     <>
-      <div className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-950/75 px-8 py-3 backdrop-blur-xl">
+      <div className="border-b border-white/[0.06] bg-ink-950/80 px-4 py-2.5 backdrop-blur-xl md:px-8 md:py-3">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3">
           <Button variant="ghost" onClick={onClose} className="!py-1.5">
-            <ArrowLeft size={15} /> Back to Home
+            <ArrowLeft size={15} /> <span className="hidden sm:inline">Back to Home</span><span className="sm:hidden">Home</span>
           </Button>
-          {meta.sample && <span className="rounded-full bg-warn/10 px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-warn/25">Live demo with sample data</span>}
+          {meta.sample && <span className="hidden rounded-full bg-warn/10 px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-warn/25 sm:inline">Live demo with sample data</span>}
           <div className="ml-auto flex items-center gap-2">
             {meta.sample && (
               <Button variant="ghost" onClick={() => setInfo(true)} className="!py-1.5">
-                <Info size={15} /> How This Demo Was Made
+                <Info size={15} /> <span className="hidden lg:inline">How This Demo Was Made</span><span className="lg:hidden">About</span>
               </Button>
             )}
             <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">

@@ -34,10 +34,11 @@ export function AttackPathFlow({ path, findings, onOpenCheck, index }: { path: A
         {path.steps.map((step, i) => {
           const last = i === path.steps.length - 1;
           return (
-            <li key={step.id + i} className="relative grid grid-cols-[2rem_8.5rem_minmax(0,1fr)] items-baseline gap-3 pb-5 last:pb-0">
+            <li key={step.id + i} className="relative grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 pb-5 last:pb-0 sm:grid-cols-[2rem_8.5rem_minmax(0,1fr)]">
               {!last && <span className="absolute top-6 bottom-0 left-[0.95rem] w-px bg-gradient-to-b from-bad/60 to-bad/15" aria-hidden="true" />}
               <span className={`relative z-10 grid h-7 w-7 place-items-center rounded-full border font-mono text-xs ${last ? 'border-bad bg-bad/15 text-[#fecaca]' : 'border-white/15 bg-ink-900 text-ink-300'}`}>{i + 1}</span>
               <span className="text-[13px] text-ink-400">{step.tactic ?? 'Step'}</span>
+              {/* on phones the technique wraps under the tactic */}
               <a
                 href={attackUrl(step.id)}
                 target="_blank"
@@ -48,7 +49,7 @@ export function AttackPathFlow({ path, findings, onOpenCheck, index }: { path: A
                     void window.vigilo.openReference(attackUrl(step.id));
                   }
                 }}
-                className="text-[14px] text-ink-100 hover:text-mint"
+                className="col-start-2 text-[14px] text-ink-100 hover:text-mint sm:col-start-auto"
               >
                 <span className="mr-2 font-mono text-[12.5px] text-violet">{step.id}</span>
                 {step.name}

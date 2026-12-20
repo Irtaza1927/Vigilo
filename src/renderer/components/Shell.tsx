@@ -1,8 +1,8 @@
 // the application frame: title bar (desktop), sidebar navigation and the scrolling content area.
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Route, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Menu, Route, ShieldCheck, X } from 'lucide-react';
 import { useStore, type Page } from '../lib/store';
 import { BackToTop } from './BackToTop';
 import { Logo } from './ui';
@@ -17,12 +17,12 @@ const NAV: { id: Page; label: string; icon: typeof LayoutDashboard; desktopOnly?
 ];
 
 /** the left navigation rail with counters and the machine card. */
-function Sidebar({ onClose, onLogo }: { onClose?: () => void; onLogo: () => void }) {
+function Sidebar({ onClose, onLogo, onNavigate, className = '' }: { onClose?: () => void; onLogo: () => void; onNavigate?: () => void; className?: string }) {
   const { page, setPage, bundle, mode } = useStore();
   const report = bundle?.sealed.report;
   const issues = report ? report.summary.counts.fail + report.summary.counts.warn : 0;
   return (
-    <aside className={`flex w-64 shrink-0 flex-col border-r border-white/[0.06] bg-ink-900/60 px-4 pb-4 backdrop-blur-xl ${mode === 'viewer' ? 'pt-6' : 'pt-14'}`}>
+    <aside className={`w-64 shrink-0 flex-col border-r border-white/[0.06] bg-ink-900/60 px-4 pb-4 backdrop-blur-xl ${mode === 'viewer' ? 'pt-6' : 'pt-14'} ${className}`}>
       <button onClick={onLogo} className="no-drag mb-8 flex items-center gap-3 rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]" title="Back to top">
         <Logo size={30} />
         <div>
@@ -35,7 +35,12 @@ function Sidebar({ onClose, onLogo }: { onClose?: () => void; onLogo: () => void
           const active = page === n.id;
           const Icon = n.icon;
           return (
-            <button key={n.id} onClick={() => setPage(n.id)} className={`no-drag relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${active ? 'text-ink-100' : 'text-ink-300 hover:bg-white/[0.04] hover:text-ink-100'}`}>
+            <button
+              key={n.id}
+              onClick={() => {
+                setPage(n.id);
+                onNavigate?.();
+              }} className={`no-drag relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${active ? 'text-ink-100' : 'text-ink-300 hover:bg-white/[0.04] hover:text-ink-100'}`}>
               {active && <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl border border-white/10 bg-white/[0.07]" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
               <Icon size={17} className="relative" />
               <span className="relative flex-1 text-left">{n.label}</span>
@@ -78,7 +83,7 @@ function TopBar() {
   const label = NAV.find((n) => n.id === page)?.label ?? '';
   const summary = bundle?.sealed.report.summary;
   return (
-    <div className="drag sticky top-0 z-30 flex h-11 items-center gap-4 border-b border-white/[0.06] bg-ink-950/75 pr-[150px] pl-8 backdrop-blur-xl">
+    <div className="drag flex h-11 items-center gap-4 border-b border-white/[0.06] bg-ink-950/75 pr-[150px] pl-8 backdrop-blur-xl">
       <span className="text-sm font-medium text-ink-200">{label}</span>
       {summary && (
         <span className="text-xs text-ink-400">
@@ -90,10 +95,32 @@ function TopBar() {
   );
 }
 
-/** the full app frame. children are the current page. */
+/** the compact top bar shown on phones and tablets, with a button that opens the navigation drawer. */
+function MobileBar({ onMenu }: { onMenu: () => void }) {
+  const { page, bundle } = useStore();
+  const label = NAV.find((n) => n.id === page)?.label ?? '';
+  const summary = bundle?.sealed.report.summary;
+  return (
+    <div className="flex h-12 items-center gap-3 border-b border-white/[0.06] bg-ink-950/85 px-4 backdrop-blur-xl lg:hidden">
+      <button onClick={onMenu} aria-label="Open menu" className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-ink-200">
+        <Menu size={18} />
+      </button>
+      <span className="text-sm font-medium text-ink-100">{label}</span>
+      {summary && (
+        <span className="ml-auto text-xs text-ink-400">
+          Score <span className="font-semibold text-ink-100">{summary.score}</span> {summary.grade}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** the full app frame. children are the current page. on small screens the sidebar becomes a drawer. */
 export function Shell({ children, banner, onClose }: { children: ReactNode; banner?: ReactNode; onClose?: () => void }) {
   const { page, mode } = useStore();
   const main = useRef<HTMLElement>(null);
+  const [drawer, setDrawer] = useState(false);
+  const toTop = () => main.current?.scrollTo({ top: 0, behavior: 'smooth' });
 
   // every page change starts at the top
   useEffect(() => {
@@ -105,12 +132,38 @@ export function Shell({ children, banner, onClose }: { children: ReactNode; bann
       <div className="aurora" />
       <div className="grid-bg" />
       {mode === 'desktop' && <div className="drag fixed top-0 left-0 z-40 h-10 w-64" />}
-      <Sidebar onClose={onClose} onLogo={() => main.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
-      <main ref={main} className="relative flex-1 overflow-y-auto">
-        {mode === 'desktop' ? <TopBar /> : banner}
+      <Sidebar onClose={onClose} onLogo={toTop} className="hidden lg:flex" />
+
+      <AnimatePresence>
+        {drawer && (
+          <motion.div className="fixed inset-0 z-50 lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <button className="absolute inset-0 bg-ink-950/70 backdrop-blur-sm" aria-label="Close menu" onClick={() => setDrawer(false)} />
+            <motion.div className="absolute inset-y-0 left-0 flex" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ type: 'spring', stiffness: 400, damping: 40 }}>
+              <Sidebar
+                className="flex bg-ink-900"
+                onClose={onClose}
+                onLogo={() => {
+                  setDrawer(false);
+                  toTop();
+                }}
+                onNavigate={() => setDrawer(false)}
+              />
+              <button onClick={() => setDrawer(false)} aria-label="Close menu" className="m-3 grid h-9 w-9 place-items-center self-start rounded-lg border border-white/10 bg-ink-900 text-ink-200">
+                <X size={18} />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <main ref={main} className="relative min-w-0 flex-1 overflow-y-auto">
+        <div className="sticky top-0 z-30">
+          {mode === 'desktop' ? <div className="hidden lg:block"><TopBar /></div> : banner}
+          <MobileBar onMenu={() => setDrawer(true)} />
+        </div>
         {mode === 'desktop' && banner}
         <AnimatePresence mode="wait">
-          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mx-auto max-w-[1280px] px-8 pt-8 pb-24">
+          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mx-auto max-w-[1280px] px-4 pt-6 pb-24 md:px-8 md:pt-8">
             {children}
           </motion.div>
         </AnimatePresence>

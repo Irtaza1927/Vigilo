@@ -90,10 +90,10 @@ export function FindingCard({ finding, focused, defaultOpen = false }: { finding
   return (
     <div ref={ref} className={`relative border-b border-white/[0.06] last:border-b-0 ${open ? 'bg-white/[0.025]' : ''}`}>
       <span className={`absolute inset-y-0 left-0 w-[3px] ${EDGE[finding.status]}`} aria-hidden="true" />
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="no-drag grid w-full grid-cols-[2.5rem_minmax(0,1fr)_7rem_6.5rem_9rem_1.5rem] items-center gap-3 py-3.5 pr-4 pl-5 text-left transition hover:bg-white/[0.03]">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="no-drag grid w-full grid-cols-[2rem_minmax(0,1fr)_4.5rem_1.25rem] md:grid-cols-[2.5rem_minmax(0,1fr)_7rem_6.5rem_9rem_1.5rem] items-center gap-3 py-3.5 pr-3 pl-4 text-left md:pr-4 md:pl-5 transition hover:bg-white/[0.03]">
         <span className="font-mono text-xs text-ink-400 tabular-nums">{finding.priority > 0 ? String(finding.priority).padStart(2, '0') : '--'}</span>
         <span className="flex min-w-0 items-center gap-3">
-          <Icon size={16} className="shrink-0 text-ink-400" />
+          <Icon size={16} className="hidden shrink-0 text-ink-400 sm:block" />
           <span className="min-w-0">
             <span className="block text-[14px] font-medium text-ink-100">{finding.title}</span>
             <span className="block truncate text-[13px] text-ink-400">{finding.summary}</span>
@@ -103,15 +103,15 @@ export function FindingCard({ finding, focused, defaultOpen = false }: { finding
           <span className={`h-2 w-2 rounded-[2px] ${EDGE[finding.status]}`} />
           {status.label}
         </span>
-        <span className={`text-[13px] ${actionable ? SEVERITY[finding.severity].text : 'text-ink-400'}`}>{actionable ? SEVERITY[finding.severity].label : 'n/a'}</span>
-        <span className="truncate font-mono text-[12px] text-[#fca5a5]">{actionable && finding.kevCves.length > 0 ? finding.kevCves.join(', ') : ''}</span>
+        <span className={`hidden text-[13px] md:block ${actionable ? SEVERITY[finding.severity].text : 'text-ink-400'}`}>{actionable ? SEVERITY[finding.severity].label : 'n/a'}</span>
+        <span className="hidden truncate font-mono text-[12px] text-[#fca5a5] md:block">{actionable && finding.kevCves.length > 0 ? finding.kevCves.join(', ') : ''}</span>
         <ChevronRight size={16} className={`text-ink-400 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
 
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
-            <div className="grid gap-8 pt-1 pr-6 pb-7 pl-[4.25rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+            <div className="grid gap-8 px-4 pt-1 pb-7 md:pr-6 md:pl-[4.25rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
               <div className="space-y-5">
                 <div>
                   <div className="flex gap-4 text-sm">

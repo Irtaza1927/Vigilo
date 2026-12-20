@@ -195,7 +195,20 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
           <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">The nine checks</h2>
           <p className="max-w-[60ch] text-ink-300">The settings attackers most often find weak on home and small-office PCs. Each maps to MITRE ATT&amp;CK, and two are linked to flaws that CISA lists as exploited in real attacks.</p>
         </div>
-        <div className="mt-8 overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60">
+        {/* phones get a stacked list instead of the wide table */}
+        <ul className="mt-8 divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-ink-900/60 md:hidden">
+          {CHECKS.map((c) => (
+            <li key={c.id} className="px-4 py-3.5">
+              <div className="font-medium text-ink-100">{c.title}</div>
+              <p className="mt-1 text-sm text-ink-300">{getProbe(c.probeIds[0])?.description}</p>
+              <p className="mt-1.5 font-mono text-[12px]">
+                <span className="text-violet">{c.techniques.map((t) => t.id).join(', ')}</span>
+                {c.kevCves.length > 0 && <span className="ml-2 text-[#fca5a5]">{c.kevCves.join(', ')}</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 hidden overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60 md:block">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-white/[0.08] text-xs text-ink-400">
               <tr>
@@ -276,12 +289,12 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
       </section>
 
       <section className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-white/[0.1] bg-ink-900/70 px-8 py-8 md:flex-row md:items-center">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-white/[0.1] bg-ink-900/70 px-5 py-7 md:flex-row md:items-center md:px-8">
           <div>
             <h2 className="text-2xl font-semibold">Check your own PC</h2>
             <p className="mt-2 text-sm text-ink-400">Windows 10 or 11, 64-bit. Portable app, no installer and no account.</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
               <Button>
                 <Download size={16} /> Download for Windows

@@ -16,7 +16,7 @@ export function AttackPaths() {
           Attackers rarely rely on one weakness. A path is listed only when every weakness it needs was found on this PC. Each step names its MITRE ATT&amp;CK tactic and technique, so you can see where fixing one check breaks the chain.
         </p>
       </header>
-      <div className="rounded-xl border border-white/[0.08] bg-ink-900/60 px-7 py-4">
+      <div className="rounded-xl border border-white/[0.08] bg-ink-900/60 px-4 py-4 md:px-7">
         {r.attackPaths.length === 0 ? (
           <p className="py-4 text-sm text-ink-300">No attack paths. The weaknesses found, if any, do not combine into a known chain.</p>
         ) : (
