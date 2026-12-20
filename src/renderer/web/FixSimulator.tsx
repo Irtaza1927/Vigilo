@@ -140,8 +140,12 @@ export function FixSimulator() {
 
         <AnimatePresence mode="wait">
           {lastFix && lastCommand && (
-            <motion.div key={lastFix.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <CodeBlock label={`The command Vigilo gives you for "${lastFix.label}"`} code={lastCommand} />
+            <motion.div key={lastFix.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-xl border border-white/[0.08] bg-ink-900/70 p-4">
+              <h3 className="text-sm font-medium text-ink-100">How to do this on a real PC</h3>
+              <p className="mt-1 mb-3 text-sm text-ink-400">
+                On this page the switch only changes the demo. In the Vigilo app, every problem comes with the command below. You copy it, open PowerShell as administrator and run it yourself. Vigilo never runs anything for you.
+              </p>
+              <CodeBlock label={`PowerShell fix for "${lastFix.label}"`} code={lastCommand} />
             </motion.div>
           )}
         </AnimatePresence>

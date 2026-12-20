@@ -108,6 +108,9 @@ export function CoverageMap() {
               : 'This technique is the final impact of an attack path. Fixing the checks earlier in the chain prevents it.'
             : `${total} techniques across ${columns.length} tactics. Point at a check or a technique to see how they connect.`}
       </p>
+      <p className="mt-2 max-w-[90ch] text-xs leading-relaxed text-ink-400">
+        Some techniques belong to more than one tactic in ATT&amp;CK. Each is shown under the stage it plays in Vigilo&apos;s attack paths. The links between checks and techniques are Vigilo&apos;s own analysis, not an official MITRE mapping. Select any technique to open its page on attack.mitre.org.
+      </p>
     </div>
   );
 }
