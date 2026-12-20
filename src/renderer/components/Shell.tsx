@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Route, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Route, ShieldCheck } from 'lucide-react';
 import { useStore, type Page } from '../lib/store';
 import { Logo } from './ui';
 
@@ -21,7 +21,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   const report = bundle?.sealed.report;
   const issues = report ? report.summary.counts.fail + report.summary.counts.warn : 0;
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-white/[0.06] bg-ink-900/60 px-4 pt-14 pb-4 backdrop-blur-xl">
+    <aside className={`flex w-64 shrink-0 flex-col border-r border-white/[0.06] bg-ink-900/60 px-4 pb-4 backdrop-blur-xl ${mode === 'viewer' ? 'pt-6' : 'pt-14'}`}>
       <div className="mb-8 flex items-center gap-3 px-2">
         <Logo size={30} />
         <div>
@@ -47,8 +47,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
 
       <div className="mt-auto space-y-3">
         {mode === 'viewer' && onClose && (
-          <button onClick={onClose} className="no-drag flex w-full items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-ink-300 hover:bg-white/[0.04]">
-            <X size={14} /> Close report
+          <button onClick={onClose} className="no-drag flex w-full items-center justify-center gap-2 rounded-xl border border-mint/30 bg-mint/10 px-3 py-2.5 text-sm font-semibold text-mint transition hover:bg-mint/20">
+            <ArrowLeft size={15} /> Back to Home
           </button>
         )}
         {report && (
@@ -83,7 +83,7 @@ export function Shell({ children, banner, onClose }: { children: ReactNode; bann
       <main className="relative flex-1 overflow-y-auto">
         {banner}
         <AnimatePresence mode="wait">
-          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mx-auto max-w-[1280px] px-8 pt-14 pb-12">
+          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className={`mx-auto max-w-[1280px] px-8 pb-12 ${mode === 'viewer' ? 'pt-8' : 'pt-14'}`}>
             {children}
           </motion.div>
         </AnimatePresence>

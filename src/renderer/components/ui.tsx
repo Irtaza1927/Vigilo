@@ -55,8 +55,8 @@ export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone
 /** primary and secondary buttons. */
 export function Button({ variant = 'primary', className = '', children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' }) {
   const styles = {
-    primary: 'bg-gradient-to-r from-mint to-[#7dd3fc] text-ink-950 shadow-[0_0_30px_-6px_rgb(94_234_212/0.6)] hover:brightness-110',
-    ghost: 'border border-white/10 bg-white/[0.03] text-ink-100 hover:bg-white/[0.07]',
+    primary: 'btn-shine bg-gradient-to-r from-mint to-[#7dd3fc] text-ink-950 shadow-[0_0_30px_-6px_rgb(94_234_212/0.6)] hover:shadow-[0_0_40px_-4px_rgb(94_234_212/0.8)] active:scale-[0.98]',
+    ghost: 'border border-white/10 bg-white/[0.03] text-ink-100 hover:border-white/20 hover:bg-white/[0.07] active:scale-[0.98]',
     danger: 'border border-bad/30 bg-bad/10 text-[#fca5a5] hover:bg-bad/20',
   };
   return (

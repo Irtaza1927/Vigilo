@@ -1,7 +1,7 @@
 // ipc handlers: the only bridge between the sandboxed ui and the system.
 // every handler checks that the call came from our own bundled page and validates its arguments.
 
-import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, type FileFilter, type IpcMainInvokeEvent } from 'electron';
 import { writeFile } from 'node:fs/promises';
 import { CHANNELS, isAllowedReference, type ExportResult, type ScanBundle } from '../shared/api';
 import { PROBES } from '../shared/probes';
@@ -14,6 +14,37 @@ import { clearHistory, listHistory, loadAll, scansDir } from './storage/history'
 import { getBlockedStats } from './security';
 
 let scanning = false;
+
+const FILTERS: Record<ExportOptions['format'], FileFilter> = {
+  html: { name: 'HTML Report', extensions: ['html'] },
+  pdf: { name: 'PDF Report', extensions: ['pdf'] },
+  json: { name: 'Vigilo Sealed Report', extensions: ['json'] },
+};
+
+// page footer printed on every pdf page
+const PDF_FOOTER = `<div style="width:100%;padding:0 12mm;font-family:Segoe UI,Arial,sans-serif;font-size:8px;color:#64748b;display:flex;justify-content:space-between">
+<span>Vigilo Security Report &middot; Generated offline &middot; Confidential</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`;
+
+/** renders report html to a pdf inside a hidden, sandboxed window with javascript disabled. nothing touches the network. */
+async function htmlToPdf(html: string): Promise<Buffer> {
+  const win = new BrowserWindow({
+    show: false,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false, spellcheck: false },
+  });
+  try {
+    await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    return await win.webContents.printToPDF({
+      pageSize: 'A4',
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate: '<div></div>',
+      footerTemplate: PDF_FOOTER,
+      margins: { top: 0.5, bottom: 0.6, left: 0.4, right: 0.4 },
+    });
+  } finally {
+    win.destroy();
+  }
+}
 
 /** normalises a file url so encoding and drive letter case differences cannot cause false mismatches. */
 function normaliseUrl(url: string): string {
@@ -39,7 +70,7 @@ function asScanId(value: unknown): string {
 /** validates export options from the ui. */
 function asExportOptions(value: unknown): ExportOptions {
   const v = value as Partial<ExportOptions> | null;
-  if (!v || (v.format !== 'html' && v.format !== 'json') || typeof v.redact !== 'boolean') throw new Error('Invalid export options');
+  if (!v || (v.format !== 'html' && v.format !== 'json' && v.format !== 'pdf') || typeof v.redact !== 'boolean') throw new Error('Invalid export options');
   return { format: v.format, redact: v.redact };
 }
 
@@ -82,17 +113,17 @@ export function registerIpc(trustedUrl: string): void {
     if (!found) throw new Error('Scan not found');
     const report = options.redact ? redactReport(found.sealed.report) : found.sealed.report;
     const sealed = await seal(report, webSha256);
-    const content = options.format === 'html' ? buildHtmlReport(sealed) : JSON.stringify(sealed, null, 2);
+    const content = options.format === 'json' ? JSON.stringify(sealed, null, 2) : options.format === 'pdf' ? await htmlToPdf(buildHtmlReport(sealed)) : buildHtmlReport(sealed);
     const stamp = report.meta.finishedAt.slice(0, 10);
     const win = BrowserWindow.fromWebContents(event.sender);
     const dialogOptions = {
       title: 'Save Vigilo Report',
       defaultPath: `Vigilo-Report-${stamp}${options.redact ? '-redacted' : ''}.${options.format}`,
-      filters: [options.format === 'html' ? { name: 'HTML Report', extensions: ['html'] } : { name: 'Vigilo Report', extensions: ['json'] }],
+      filters: [FILTERS[options.format]],
     };
     const result = win ? await dialog.showSaveDialog(win, dialogOptions) : await dialog.showSaveDialog(dialogOptions);
     if (result.canceled || !result.filePath) return { saved: false } satisfies ExportResult;
-    await writeFile(result.filePath, content, 'utf8');
+    await writeFile(result.filePath, content);
     return { saved: true, path: result.filePath } satisfies ExportResult;
   });
 

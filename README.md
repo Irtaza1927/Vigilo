@@ -20,8 +20,11 @@ It ships as two parts built from one codebase:
 - **Attack paths.** Weak checks are chained into realistic attacker stories, each step mapped to a MITRE ATT&CK technique. A path only appears when every weakness it needs is actually present.
 - **Exploited first.** Issues linked to vulnerabilities in the CISA Known Exploited Vulnerabilities (KEV) catalog are ranked first. The catalog is bundled offline.
 - **Fix and undo.** Every check comes with a fix command, an undo command and an honest note on what could break. Vigilo never runs fixes for you.
+- **Transparent demo.** The web demo runs the real engine on clearly labelled sample data from a fictional laptop, with a built-in explanation of how it was made.
 - **Drift detection.** Every scan is saved locally. Vigilo shows what changed since the last one, including new startup programs.
 - **Tamper-evident results.** Every scan and export is sealed with a SHA-256 hash. Edited reports are flagged.
+- **Professional reports.** Export a branded PDF or HTML report with an executive summary, scan details, a priority action plan, attack paths, every finding with its evidence and fixes, a startup inventory, the scoring methodology and the integrity hash. The PDF is rendered offline.
+- **Interactive 3D orb.** Drag to spin it, click to send a pulse and point at a satellite to see which check it represents.
 - **Redaction mode.** Exports can hide your computer name and user name everywhere, so you can share them safely.
 - **Verifiable zero network.** See [Privacy model](#privacy-model).
 

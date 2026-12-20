@@ -1,7 +1,11 @@
 // the overview dashboard: score orb, key numbers, priority fixes, the check map and attack path preview.
 
+import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Flame, Radar, Route, ScanLine, ShieldCheck, Sparkles, TrendingDown, TrendingUp, WifiOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Info, Flame, Radar, Route, ScanLine, ShieldCheck, Sparkles, TrendingDown, TrendingUp, WifiOff } from 'lucide-react';
+import { CHECKS } from '../../shared/checks';
+import { DemoInfo } from '../components/DemoInfo';
+import { ScrambleText } from '../components/ScrambleText';
 import { SentinelOrb } from '../components/SentinelOrb';
 import { Button, Card, Chip, CountUp, SeverityTag, StatusPill } from '../components/ui';
 import { displayName, formatDateTime, greeting, timeAgo } from '../lib/format';
@@ -51,14 +55,15 @@ function FirstRun() {
           })}
         </div>
       </div>
-      <SentinelOrb className="h-[460px]" color="#5eead4" dots={Array(9).fill('#6b7387')} scanning={scanning} />
+      <SentinelOrb className="h-[460px]" color="#5eead4" dots={CHECKS.map((c) => ({ color: '#6b7387', label: `${c.title}: Not scanned yet` }))} scanning={scanning} hint />
     </div>
   );
 }
 
 /** the main dashboard. */
 export function Overview() {
-  const { bundle, mode, runScan, scanning, goToFinding, setPage, booting } = useStore();
+  const { bundle, mode, runScan, scanning, goToFinding, setPage, booting, clearBundle } = useStore();
+  const [demoInfo, setDemoInfo] = useState(false);
   if (booting) return null;
   if (!bundle) return <FirstRun />;
 
@@ -84,11 +89,21 @@ export function Overview() {
             {r.meta.sample && <span className="ml-2 text-warn">Sample data</span>}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {mode === 'desktop' && r.meta.sample && (
+            <>
+              <Button variant="ghost" onClick={() => setDemoInfo(true)}>
+                <Info size={15} /> How This Demo Was Made
+              </Button>
+              <Button variant="ghost" onClick={clearBundle}>
+                <ArrowLeft size={15} /> Exit Preview
+              </Button>
+            </>
+          )}
           <Chip tone="mint">
             <WifiOff size={12} /> Zero network
           </Chip>
-          {mode === 'desktop' && window.vigilo?.platform === 'win32' && (
+          {mode === 'desktop' && window.vigilo?.platform === 'win32' && !r.meta.sample && (
             <Button onClick={runScan} disabled={scanning}>
               <ScanLine size={16} /> Scan Again
             </Button>
@@ -99,10 +114,10 @@ export function Overview() {
       <div className="grid grid-cols-12 gap-5">
         <Card className="relative col-span-12 overflow-hidden lg:col-span-5 lg:row-span-2" delay={0.02}>
           <div className="absolute inset-x-0 top-0 h-[300px]">
-            <SentinelOrb className="h-full w-full" color={color} dots={r.findings.map((f) => STATUS[f.status].hex)} scanning={scanning} />
+            <SentinelOrb className="h-full w-full" color={color} dots={r.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }))} scanning={scanning} hint />
           </div>
-          <div className="relative flex h-full min-h-[440px] flex-col justify-end">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-400">Security Score</div>
+          <div className="pointer-events-none relative flex h-full min-h-[440px] flex-col justify-end">
+            <ScrambleText text="SECURITY SCORE" className="text-[11px] font-semibold tracking-[0.16em] text-ink-400" />
             <div className="mt-1 flex items-end gap-3">
               <CountUp value={summary.score} className="text-7xl leading-none font-semibold tracking-tight" />
               <span className="mb-2 text-ink-400">/ 100</span>
@@ -254,6 +269,7 @@ export function Overview() {
           </div>
         )}
       </div>
+      <DemoInfo open={demoInfo} onClose={() => setDemoInfo(false)} />
     </div>
   );
 }

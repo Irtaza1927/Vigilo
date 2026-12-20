@@ -1,35 +1,90 @@
-// the sentinel orb: vigilo's signature 3d element.
+// the sentinel orb: vigilo's signature interactive 3d element.
 // a glowing core coloured by the grade, a wireframe shell, orbit rings and one satellite per check,
-// each satellite coloured by that check's status. it spins faster while a scan runs.
+// each satellite coloured by that check's status.
+// interaction: drag or flick to spin it (with inertia), hover to energise it, click to send a pulse,
+// and point at a satellite to see which check it is. it spins faster while a scan runs.
 // if webgl is not available, a lightweight svg version is shown instead.
 
-import { Component, useMemo, useRef, type ReactNode } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Component, useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
+
+/** one satellite: its colour and the label shown on hover. */
+export interface OrbDot {
+  color: string;
+  label: string;
+}
 
 export interface OrbProps {
   color: string;
-  dots: string[];
+  dots: OrbDot[];
   scanning?: boolean;
   className?: string;
+  interactive?: boolean;
+  hint?: boolean;
+}
+
+/** shared, mutable motion state. kept in a ref so pointer input never re-renders the scene. */
+interface Motion {
+  velY: number;
+  velX: number;
+  tiltX: number;
+  hover: boolean;
+  dragging: boolean;
+  pulse: number;
 }
 
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** the rotating core: an inner faceted sphere inside a wireframe shell. */
-function Core({ color, scanning }: { color: string; scanning: boolean }) {
-  const group = useRef<THREE.Group>(null);
+/** the whole scene, spun by user input and by its own idle rotation. */
+function Scene({ color, dots, scanning, motion, onHoverDot }: { color: string; dots: OrbDot[]; scanning: boolean; motion: React.RefObject<Motion>; onHoverDot: (i: number | null, e?: ThreeEvent<PointerEvent>) => void }) {
+  const world = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Mesh>(null);
+  const shell = useRef<THREE.Mesh>(null);
+  const ringA = useRef<THREE.Mesh>(null);
+  const ringB = useRef<THREE.Mesh>(null);
+  const sats = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const idle = useRef(0.22);
+
   useFrame((state, delta) => {
-    if (!group.current || !inner.current || reducedMotion) return;
+    const m = motion.current;
+    if (!m || !world.current || !inner.current) return;
     const t = state.clock.elapsedTime;
-    group.current.rotation.y += delta * (scanning ? 1.8 : 0.22);
-    group.current.rotation.x = Math.sin(t * 0.35) * 0.18;
-    inner.current.scale.setScalar(1 + Math.sin(t * (scanning ? 7 : 1.4)) * (scanning ? 0.06 : 0.025));
+    const dt = Math.min(delta, 0.05);
+
+    // idle speed eases towards a target: faster when hovered or scanning
+    const target = reducedMotion ? 0 : scanning ? 1.8 : m.hover ? 0.6 : 0.22;
+    idle.current += (target - idle.current) * Math.min(1, dt * 3);
+
+    // user flicks add velocity that decays smoothly (inertia)
+    if (!m.dragging) {
+      m.velY *= Math.pow(0.12, dt);
+      m.velX *= Math.pow(0.12, dt);
+      m.tiltX *= Math.pow(0.4, dt);
+    }
+    world.current.rotation.y += (idle.current + m.velY) * dt;
+    m.tiltX = THREE.MathUtils.clamp(m.tiltX + m.velX * dt, -0.6, 0.6);
+    world.current.rotation.x = m.tiltX + (reducedMotion ? 0 : Math.sin(t * 0.35) * 0.12);
+
+    // click pulse fades out over about a second
+    m.pulse = Math.max(0, m.pulse - dt * 1.6);
+    const breathe = reducedMotion ? 0 : Math.sin(t * (scanning ? 7 : 1.4)) * (scanning ? 0.06 : 0.025);
+    inner.current.scale.setScalar(1 + breathe + m.pulse * 0.35);
+    if (shell.current) shell.current.scale.setScalar(1 + m.pulse * 0.18);
+    const mat = inner.current.material as THREE.MeshStandardMaterial;
+    mat.emissiveIntensity = 0.55 + m.pulse * 1.2 + (m.hover ? 0.15 : 0);
+
+    if (!reducedMotion) {
+      if (ringA.current) ringA.current.rotation.z += dt * (scanning ? 1.2 : 0.15 + m.velY * 0.2);
+      if (ringB.current) ringB.current.rotation.z -= dt * (scanning ? 0.9 : 0.1 + m.velY * 0.15);
+      if (sats.current) sats.current.rotation.y -= dt * (scanning ? 1.4 : 0.3);
+    }
   });
+
   return (
-    <group ref={group}>
-      <mesh>
+    <group ref={world}>
+      <mesh ref={shell}>
         <icosahedronGeometry args={[1.3, 1]} />
         <meshBasicMaterial color={color} wireframe transparent opacity={0.28} />
       </mesh>
@@ -37,50 +92,45 @@ function Core({ color, scanning }: { color: string; scanning: boolean }) {
         <icosahedronGeometry args={[0.8, 2]} />
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.55} roughness={0.3} metalness={0.5} flatShading />
       </mesh>
-    </group>
-  );
-}
-
-/** two thin tilted rings that orbit the core. */
-function Rings({ scanning }: { scanning: boolean }) {
-  const a = useRef<THREE.Mesh>(null);
-  const b = useRef<THREE.Mesh>(null);
-  useFrame((_s, delta) => {
-    if (reducedMotion) return;
-    if (a.current) a.current.rotation.z += delta * (scanning ? 1.2 : 0.15);
-    if (b.current) b.current.rotation.z -= delta * (scanning ? 0.9 : 0.1);
-  });
-  return (
-    <>
-      <mesh ref={a} rotation={[Math.PI / 2.4, 0, 0]}>
+      <mesh ref={ringA} rotation={[Math.PI / 2.4, 0, 0]}>
         <torusGeometry args={[2.05, 0.008, 8, 160]} />
         <meshBasicMaterial color="#5eead4" transparent opacity={0.45} />
       </mesh>
-      <mesh ref={b} rotation={[Math.PI / 1.7, 0.4, 0]}>
+      <mesh ref={ringB} rotation={[Math.PI / 1.7, 0.4, 0]}>
         <torusGeometry args={[2.35, 0.006, 8, 160]} />
         <meshBasicMaterial color="#a78bfa" transparent opacity={0.35} />
       </mesh>
-    </>
-  );
-}
-
-/** one small glowing satellite per check, placed evenly on an orbit. */
-function Satellites({ dots, scanning }: { dots: string[]; scanning: boolean }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame((_s, delta) => {
-    if (group.current && !reducedMotion) group.current.rotation.y -= delta * (scanning ? 1.4 : 0.3);
-  });
-  return (
-    <group ref={group} rotation={[0.35, 0, 0]}>
-      {dots.map((c, i) => {
-        const angle = (i / Math.max(1, dots.length)) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(angle) * 2.05, Math.sin(angle * 2) * 0.12, Math.sin(angle) * 2.05]}>
-            <sphereGeometry args={[0.075, 16, 16]} />
-            <meshBasicMaterial color={c} />
-          </mesh>
-        );
-      })}
+      <group ref={sats} rotation={[0.35, 0, 0]}>
+        {dots.map((d, i) => {
+          const angle = (i / Math.max(1, dots.length)) * Math.PI * 2;
+          const active = hovered === i;
+          return (
+            <group key={i} position={[Math.cos(angle) * 2.05, Math.sin(angle * 2) * 0.12, Math.sin(angle) * 2.05]}>
+              <mesh scale={active ? 1.9 : 1}>
+                <sphereGeometry args={[0.085, 18, 18]} />
+                <meshBasicMaterial color={d.color} />
+              </mesh>
+              {/* a larger invisible sphere makes the small satellite easy to point at */}
+              <mesh
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  setHovered(i);
+                  onHoverDot(i, e);
+                }}
+                onPointerMove={(e) => onHoverDot(i, e)}
+                onPointerOut={() => {
+                  setHovered(null);
+                  onHoverDot(null);
+                }}
+              >
+                <sphereGeometry args={[0.26, 10, 10]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
+      <Dust />
     </group>
   );
 }
@@ -101,7 +151,7 @@ function Dust() {
     return arr;
   }, []);
   useFrame((_s, delta) => {
-    if (ref.current && !reducedMotion) ref.current.rotation.y += delta * 0.03;
+    if (ref.current && !reducedMotion) ref.current.rotation.y -= delta * 0.05;
   });
   return (
     <points ref={ref}>
@@ -125,9 +175,13 @@ function FlatOrb({ color, dots }: OrbProps) {
       </defs>
       <circle cx="100" cy="100" r="38" fill="url(#flat-core)" />
       <circle cx="100" cy="100" r="72" fill="none" stroke="#5eead4" strokeOpacity="0.4" />
-      {dots.map((c, i) => {
+      {dots.map((d, i) => {
         const a = (i / Math.max(1, dots.length)) * Math.PI * 2;
-        return <circle key={i} cx={100 + Math.cos(a) * 72} cy={100 + Math.sin(a) * 72} r="4" fill={c} />;
+        return (
+          <circle key={i} cx={100 + Math.cos(a) * 72} cy={100 + Math.sin(a) * 72} r="4" fill={d.color}>
+            <title>{d.label}</title>
+          </circle>
+        );
       })}
     </svg>
   );
@@ -158,27 +212,95 @@ function hasWebGL(): boolean {
   }
 }
 
-/** renders the orb with automatic fallback. */
+/** renders the interactive orb with automatic fallback. */
 export function SentinelOrb(props: OrbProps) {
+  const { interactive = true, hint = false } = props;
   const supported = useMemo(hasWebGL, []);
+  const wrap = useRef<HTMLDivElement>(null);
+  const motion = useRef<Motion>({ velY: 0, velX: 0, tiltX: 0, hover: false, dragging: false, pulse: 0 });
+  const last = useRef({ x: 0, y: 0, t: 0, moved: 0 });
+  const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  const [grabbing, setGrabbing] = useState(false);
+
+  /** starts a drag. */
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!interactive) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    motion.current.dragging = true;
+    last.current = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
+    setGrabbing(true);
+  };
+
+  /** spins the orb while dragging, turning pointer speed into rotation speed. */
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!interactive || !motion.current.dragging) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - last.current.t) / 1000;
+    const dx = e.clientX - last.current.x;
+    const dy = e.clientY - last.current.y;
+    motion.current.velY = THREE.MathUtils.clamp((dx / dt) * 0.012, -14, 14);
+    motion.current.velX = THREE.MathUtils.clamp((dy / dt) * 0.006, -6, 6);
+    last.current = { x: e.clientX, y: e.clientY, t: now, moved: last.current.moved + Math.abs(dx) + Math.abs(dy) };
+  };
+
+  /** ends a drag. a click without movement sends a pulse through the core. */
+  const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!interactive) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    motion.current.dragging = false;
+    if (last.current.moved < 4) motion.current.pulse = 1;
+    setGrabbing(false);
+  };
+
+  /** shows or hides the satellite label next to the cursor. */
+  const onHoverDot = useCallback(
+    (i: number | null, e?: ThreeEvent<PointerEvent>) => {
+      if (i === null || !e || !wrap.current) {
+        setTip(null);
+        return;
+      }
+      const rect = wrap.current.getBoundingClientRect();
+      setTip({ label: props.dots[i]?.label ?? '', x: e.nativeEvent.clientX - rect.left, y: e.nativeEvent.clientY - rect.top });
+    },
+    [props.dots],
+  );
+
   const fallback = <FlatOrb {...props} />;
   return (
-    <div className={props.className} aria-hidden="true">
+    <div
+      ref={wrap}
+      className={`select-none ${/\b(absolute|fixed)\b/.test(props.className ?? '') ? '' : 'relative'} ${props.className ?? ''}`}
+      style={{ cursor: interactive ? (grabbing ? 'grabbing' : 'grab') : 'default', touchAction: 'pan-y' }}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerEnter={() => (motion.current.hover = true)}
+      onPointerLeave={() => {
+        motion.current.hover = false;
+        setTip(null);
+      }}
+      role="img"
+      aria-label={`Security orb with ${props.dots.length} checks`}
+    >
       {supported ? (
         <OrbBoundary fallback={fallback}>
           <Canvas camera={{ position: [0, 0, 5.6], fov: 45 }} dpr={[1, 2]} gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}>
             <ambientLight intensity={0.35} />
             <pointLight position={[4, 4, 5]} intensity={40} color="#ffffff" />
             <pointLight position={[-4, -2, -3]} intensity={18} color="#a78bfa" />
-            <Core color={props.color} scanning={!!props.scanning} />
-            <Rings scanning={!!props.scanning} />
-            <Satellites dots={props.dots} scanning={!!props.scanning} />
-            <Dust />
+            <Scene color={props.color} dots={props.dots} scanning={!!props.scanning} motion={motion} onHoverDot={onHoverDot} />
           </Canvas>
         </OrbBoundary>
       ) : (
         fallback
       )}
+      {tip && tip.label && (
+        <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[130%] rounded-lg border border-white/10 bg-ink-900/90 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-ink-100 shadow-lg backdrop-blur" style={{ left: tip.x, top: tip.y }}>
+          {tip.label}
+        </div>
+      )}
+      {hint && interactive && <div className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] text-ink-400">Drag to spin · Click to pulse · Point at a dot</div>}
     </div>
   );
 }

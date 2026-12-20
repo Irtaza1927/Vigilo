@@ -13,7 +13,7 @@ import { scoreFindings } from '../src/shared/engine/scoring';
 import { seal, verifySeal, webSha256 } from '../src/shared/engine/seal';
 import { validateSealed } from '../src/shared/engine/validate';
 import { PROBES } from '../src/shared/probes';
-import { buildHtmlReport } from '../src/shared/report/html';
+import { buildHtmlReport, executiveSummary } from '../src/shared/report/html';
 import { SAMPLE_RAW, buildSampleReport } from '../src/shared/sample';
 import { isAllowedReference, attackUrl } from '../src/shared/api';
 import type { RawResults } from '../src/shared/types';
@@ -216,6 +216,15 @@ describe('privacy and integrity', () => {
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;script&gt;');
     expect(html).toContain("default-src 'none'");
+  });
+  it('builds a complete branded report with every finding', async () => {
+    const html = buildHtmlReport(await seal(report, webSha256));
+    expect(html).toContain('Generated offline by Vigilo');
+    expect(html).toContain('<svg class="logo"');
+    for (const section of ['Executive Summary', 'Scan Details', 'Priority Action Plan', 'Attack Paths', 'Detailed Findings', 'Methodology', 'Integrity and Privacy']) expect(html).toContain(section);
+    for (const f of report.findings) expect(html).toContain(f.title.replace('&', '&amp;'));
+    expect(html).toContain('Sample data.');
+    expect(executiveSummary(report)).toContain(`scored it ${report.summary.score} out of 100`);
   });
   it('detects a new startup entry between scans', () => {
     const later = buildReport(

@@ -165,7 +165,7 @@ export interface HistoryItem {
 
 /** options for exporting a report. */
 export interface ExportOptions {
-  format: 'html' | 'json';
+  format: 'html' | 'json' | 'pdf';
   redact: boolean;
 }
 

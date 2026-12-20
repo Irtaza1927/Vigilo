@@ -26,6 +26,7 @@ interface StoreValue {
   refreshHistory: () => Promise<void>;
   dismissError: () => void;
   loadBundle: (bundle: ScanBundle) => void;
+  clearBundle: () => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -119,6 +120,7 @@ export function StoreProvider({ mode, initial, children }: { mode: Mode; initial
       mode, bundle, history, page, focusCheck, scanning, progress, error, booting,
       setPage, goToFinding, clearFocus: () => setFocusCheck(null), runScan, openScan, refreshHistory, dismissError: () => setError(null),
       loadBundle: (b: ScanBundle) => { setBundle(b); setError(null); setPageState('overview'); },
+      clearBundle: () => { setBundle(null); setPageState('overview'); },
     }),
     [mode, bundle, history, page, focusCheck, scanning, progress, error, booting, setPage, goToFinding, runScan, openScan, refreshHistory],
   );
