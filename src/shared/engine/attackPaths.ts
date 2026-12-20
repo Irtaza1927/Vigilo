@@ -4,7 +4,7 @@
 import type { AttackPath, Finding } from '../types';
 
 /** a rule describing one attack path and the checks that must be weak for it to apply. */
-interface PathRule extends AttackPath {
+export interface PathRule extends AttackPath {
   requires: string[];
 }
 
@@ -88,6 +88,9 @@ const RULES: PathRule[] = [
     ],
   },
 ];
+
+/** every attack path rule, read-only. used by the website's coverage map and fix simulator. */
+export const ATTACK_PATH_RULES: readonly PathRule[] = RULES;
 
 /** returns every attack path whose required checks are all failing or warning. */
 export function buildAttackPaths(findings: Finding[]): AttackPath[] {

@@ -171,6 +171,20 @@ html.web {
   }
 }
 
+/* tailwind v4 gives buttons the default arrow cursor; every clickable element should show the hand */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  summary,
+  label:has(input[type='checkbox']) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* clear keyboard focus for accessibility */
 :focus-visible {
   outline: 2px solid var(--color-mint);

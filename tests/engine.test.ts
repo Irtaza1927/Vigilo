@@ -261,3 +261,22 @@ describe('probe allowlist', () => {
     for (const c of CHECKS) for (const id of c.probeIds) expect(ids.has(id), `${c.id} needs ${id}`).toBe(true);
   });
 });
+
+describe('website fix simulator', () => {
+  it('turns each fixed check into a pass', async () => {
+    const { SIM_FIXES, rawWithFixes } = await import('../src/renderer/web/fixes');
+    const { buildSampleReportFrom } = await import('../src/shared/sample');
+    for (const fix of SIM_FIXES) {
+      const r = buildSampleReportFrom(rawWithFixes(new Set([fix.id])));
+      expect(r.findings.find((f) => f.checkId === fix.checkId)?.status, fix.id).toBe('pass');
+    }
+  });
+  it('reaches 100 and grade A with no attack paths when everything is fixed', async () => {
+    const { SIM_FIXES, rawWithFixes } = await import('../src/renderer/web/fixes');
+    const { buildSampleReportFrom, SAMPLE_RAW } = await import('../src/shared/sample');
+    const before = JSON.stringify(SAMPLE_RAW);
+    const r = buildSampleReportFrom(rawWithFixes(new Set(SIM_FIXES.map((f) => f.id))));
+    expect([r.summary.score, r.summary.grade, r.attackPaths.length]).toEqual([100, 'A', 0]);
+    expect(JSON.stringify(SAMPLE_RAW)).toBe(before);
+  });
+});

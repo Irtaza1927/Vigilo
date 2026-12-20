@@ -1,26 +1,23 @@
 // the public landing page for the web build (vercel or netlify).
-// it explains vigilo with its real content: the nine checks, live previews built from the real
-// components and sample data, how privacy is enforced, and answers to common questions.
+// it explains vigilo with its real content: the nine checks, a live fix simulator driven by the real
+// engine, an att&ck coverage map, how privacy is enforced, and answers to common questions.
 
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronDown, Download, Info, WifiOff } from 'lucide-react';
 import type { ScanBundle } from '../../shared/api';
 import { CHECKS } from '../../shared/checks';
-import { seal, webSha256 } from '../../shared/engine/seal';
 import { getProbe, PROBES } from '../../shared/probes';
 import { buildSampleReport } from '../../shared/sample';
-import type { SealedReport } from '../../shared/types';
-import { AttackPathFlow } from '../components/AttackPathFlow';
 import { BackToTop } from '../components/BackToTop';
 import { DemoInfo } from '../components/DemoInfo';
-import { FindingCard } from '../components/FindingCard';
-import { ReportPreview } from '../components/ReportPreview';
 import { SentinelOrb } from '../components/SentinelOrb';
 import { Button, GithubIcon, Logo } from '../components/ui';
 import { DOWNLOAD_URL, GITHUB_URL } from '../config';
 import { gradeColor, STATUS } from '../lib/meta';
 import { sampleBundle } from '../lib/sample';
+import { CoverageMap } from './CoverageMap';
+import { FixSimulator } from './FixSimulator';
 
 // the hero orb, cards and previews all come from the real sample report, so they always match the demo
 const SAMPLE = buildSampleReport();
@@ -29,16 +26,10 @@ const SAMPLE_TOP = SAMPLE.findings[0];
 
 const SECTIONS = [
   { id: 'checks', label: 'Checks' },
-  { id: 'preview', label: 'See it' },
+  { id: 'simulator', label: 'Try it' },
+  { id: 'attack', label: 'ATT&CK' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'faq', label: 'FAQ' },
-];
-
-const RESULT_PARTS = [
-  { term: 'Evidence', text: 'The exact cmdlet or registry key that was read, and the value it returned.' },
-  { term: 'Honest status', text: 'Pass, Warning, Fail or Unknown. Unknown is never counted as a pass.' },
-  { term: 'Fix and undo', text: 'A PowerShell fix, the command that reverses it and what it could break.' },
-  { term: 'Attack context', text: 'MITRE ATT&CK techniques and any matching flaw on the CISA exploited list.' },
 ];
 
 const PRIVACY_LAYERS = [
@@ -56,8 +47,6 @@ const FAQ = [
   { q: 'Does it work on Mac or Linux?', a: 'Not yet. The checks read Windows-specific settings such as the registry, Defender and BitLocker. The live demo on this page works on any device.' },
   { q: 'Is it free?', a: 'Yes. Vigilo is free and open source under the MIT License.' },
 ];
-
-type PreviewTab = 'finding' | 'path' | 'report';
 
 /** highlights the nav link of the section currently in view. */
 function useActiveSection(): string {
@@ -83,9 +72,7 @@ function useActiveSection(): string {
 export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
   const [demoInfo, setDemoInfo] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [tab, setTab] = useState<PreviewTab>('finding');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [sealedSample, setSealedSample] = useState<SealedReport | null>(null);
   const active = useActiveSection();
 
   // the header gains a background once the page scrolls
@@ -94,11 +81,6 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // the pdf preview needs the sealed sample report
-  useEffect(() => {
-    void seal(SAMPLE, webSha256).then(setSealedSample);
   }, []);
 
   const demo = async () => onOpen(await sampleBundle());
@@ -215,49 +197,22 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
         </div>
       </section>
 
-      <section id="preview" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)]">
-          <div>
-            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">See a real result</h2>
-            <p className="mt-4 max-w-[42ch] text-ink-300">These are the actual app screens, filled with the sample laptop&apos;s data. Every one of the nine results includes:</p>
-            <dl className="mt-6 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-              {RESULT_PARTS.map((p) => (
-                <div key={p.term} className="py-3">
-                  <dt className="text-sm font-medium text-ink-100">{p.term}</dt>
-                  <dd className="mt-0.5 text-sm text-ink-400">{p.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="min-w-0">
-            <div className="mb-4 flex gap-1 border-b border-white/[0.08]" role="tablist">
-              {(
-                [
-                  ['finding', 'A finding'],
-                  ['path', 'An attack path'],
-                  ['report', 'The PDF report'],
-                ] as const
-              ).map(([id, label]) => (
-                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px border-b-2 px-4 py-2.5 text-sm transition ${tab === id ? 'border-mint text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-200'}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900/70">
-              {tab === 'finding' && <FindingCard key="f" finding={SAMPLE_TOP} focused={false} defaultOpen />}
-              {tab === 'path' && SAMPLE.attackPaths[0] && (
-                <div className="px-6 py-2">
-                  <AttackPathFlow path={SAMPLE.attackPaths[0]} findings={SAMPLE.findings} onOpenCheck={() => setTab('finding')} index={0} />
-                </div>
-              )}
-              {tab === 'report' && sealedSample && (
-                <div className="p-3">
-                  <ReportPreview sealed={sealedSample} integrityOk />
-                </div>
-              )}
-            </div>
-          </div>
+      <section id="simulator" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
+        <div className="mb-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-end">
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Fix the demo laptop</h2>
+          <p className="max-w-[62ch] text-ink-300">
+            The fictional laptop from the demo starts at {SAMPLE.summary.score} out of 100. Switch on a fix and Vigilo&apos;s real engine rescores it on the spot. Watch which fixes break which attacks.
+          </p>
         </div>
+        <FixSimulator />
+      </section>
+
+      <section id="attack" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
+        <div className="mb-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:items-end">
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Mapped to MITRE ATT&amp;CK</h2>
+          <p className="max-w-[62ch] text-ink-300">ATT&amp;CK is the shared language security teams use to describe how attackers work. This is every technique Vigilo&apos;s checks and attack paths cover, arranged by stage of an attack.</p>
+        </div>
+        <CoverageMap />
       </section>
 
       <section id="privacy" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">

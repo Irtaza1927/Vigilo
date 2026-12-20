@@ -23,23 +23,27 @@ export const SAMPLE_RAW: RawResults = {
   uac: { ok: true, data: { enableLua: 1, consentPromptAdmin: 5, secureDesktop: 1 } },
 };
 
+/** the scan metadata of the fictional demo laptop. */
+export const SAMPLE_META = {
+  scanId: 'sample-0001',
+  startedAt: '2026-12-20T05:00:00.000Z',
+  finishedAt: '2026-12-20T05:00:07.000Z',
+  hostname: 'DEMO-LAPTOP',
+  username: 'alex',
+  osCaption: 'Microsoft Windows 11 Pro',
+  osBuild: '26100.2605',
+  isAdmin: true,
+  appVersion: '1.0.0',
+  redacted: false,
+  sample: true,
+};
+
+/** builds a report for the demo laptop from any raw data. the fix simulator passes modified copies. */
+export function buildSampleReportFrom(raw: RawResults): ScanReport {
+  return buildReport(raw, SAMPLE_META, bundledKev());
+}
+
 /** builds the labelled sample report. */
 export function buildSampleReport(): ScanReport {
-  return buildReport(
-    SAMPLE_RAW,
-    {
-      scanId: 'sample-0001',
-      startedAt: '2026-12-20T05:00:00.000Z',
-      finishedAt: '2026-12-20T05:00:07.000Z',
-      hostname: 'DEMO-LAPTOP',
-      username: 'alex',
-      osCaption: 'Microsoft Windows 11 Pro',
-      osBuild: '26100.2605',
-      isAdmin: true,
-      appVersion: '1.0.0',
-      redacted: false,
-      sample: true,
-    },
-    bundledKev(),
-  );
+  return buildSampleReportFrom(SAMPLE_RAW);
 }
