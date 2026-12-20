@@ -2,7 +2,7 @@
 // it explains vigilo with its real content: the nine checks, a live fix simulator driven by the real
 // engine, an att&ck coverage map, how privacy is enforced, and answers to common questions.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronDown, Download, Info, WifiOff } from 'lucide-react';
 import type { ScanBundle } from '../../shared/api';
@@ -22,6 +22,8 @@ import { FixSimulator } from './FixSimulator';
 // the hero orb, cards and previews all come from the real sample report, so they always match the demo
 const SAMPLE = buildSampleReport();
 const SAMPLE_DOTS = SAMPLE.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }));
+// the "dots = checks" label line follows the first failing (red) satellite as it orbits
+const ANCHOR_DOT = Math.max(0, SAMPLE.findings.findIndex((f) => f.status === 'fail'));
 
 const SECTIONS = [
   { id: 'checks', label: 'Checks' },
@@ -70,6 +72,19 @@ function useActiveSection(): string {
 /** the landing page. onopen receives the sample bundle for the live demo. */
 export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
   const [demoInfo, setDemoInfo] = useState(false);
+  const dotLine = useRef<SVGLineElement>(null);
+  const dotRing = useRef<HTMLSpanElement>(null);
+
+  /** moves the label line and ring onto the orbiting red dot every frame, without re-rendering react. */
+  const followDot = useCallback((x: number, y: number, behind: boolean) => {
+    dotLine.current?.setAttribute('x2', x.toFixed(2));
+    dotLine.current?.setAttribute('y2', y.toFixed(2));
+    if (dotRing.current) {
+      dotRing.current.style.left = `${x}%`;
+      dotRing.current.style.top = `${y}%`;
+      dotRing.current.style.opacity = behind ? '0.25' : '1';
+    }
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const active = useActiveSection();
@@ -143,15 +158,15 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
         </motion.div>
 
         <div className="relative h-[420px] md:h-[480px]">
-          <SentinelOrb className="absolute inset-0" color={gradeColor(SAMPLE.summary.grade)} dots={SAMPLE_DOTS} hint />
+          <SentinelOrb className="absolute inset-0" color={gradeColor(SAMPLE.summary.grade)} dots={SAMPLE_DOTS} hint anchorIndex={ANCHOR_DOT} onAnchor={followDot} />
 
           {/* thin leader lines turn the orb into a labelled diagram */}
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="81" y1="14" x2="58" y2="40" stroke="rgb(199 203 214 / 0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-            <line x1="10" y1="76" x2="9" y2="53" stroke="rgb(199 203 214 / 0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line ref={dotLine} x1="10" y1="76" x2="9" y2="53" stroke="rgb(199 203 214 / 0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           </svg>
           <span className="pointer-events-none absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-200" style={{ left: '58%', top: '40%' }} />
-          <span className="pointer-events-none absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-200" style={{ left: '9%', top: '53%' }} />
+          <span ref={dotRing} className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-ink-200/70 transition-opacity duration-300" style={{ left: '9%', top: '53%' }} />
 
           <div className="glass pointer-events-none absolute top-[4%] right-0 rounded-lg px-3.5 py-2.5">
             <div className="text-[11px] text-ink-400">Core = score</div>

@@ -22,7 +22,13 @@ export interface OrbProps {
   className?: string;
   interactive?: boolean;
   hint?: boolean;
+  /** index of a satellite whose on-screen position is reported every frame, for attaching labels to it. */
+  anchorIndex?: number;
+  /** receives the anchored satellite's position in percent of the orb box, and whether it is behind the core. */
+  onAnchor?: (xPercent: number, yPercent: number, behind: boolean) => void;
 }
+
+const tmp = new THREE.Vector3();
 
 /** shared, mutable motion state. kept in a ref so pointer input never re-renders the scene. */
 interface Motion {
@@ -37,13 +43,14 @@ interface Motion {
 const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** the whole scene, spun by user input and by its own idle rotation. */
-function Scene({ color, dots, scanning, motion, onHoverDot }: { color: string; dots: OrbDot[]; scanning: boolean; motion: React.RefObject<Motion>; onHoverDot: (i: number | null, e?: ThreeEvent<PointerEvent>) => void }) {
+function Scene({ color, dots, scanning, motion, onHoverDot, anchorIndex, onAnchor }: { color: string; dots: OrbDot[]; scanning: boolean; motion: React.RefObject<Motion>; onHoverDot: (i: number | null, e?: ThreeEvent<PointerEvent>) => void; anchorIndex?: number; onAnchor?: OrbProps['onAnchor'] }) {
   const world = useRef<THREE.Group>(null);
   const inner = useRef<THREE.Mesh>(null);
   const shell = useRef<THREE.Mesh>(null);
   const ringA = useRef<THREE.Mesh>(null);
   const ringB = useRef<THREE.Mesh>(null);
   const sats = useRef<THREE.Group>(null);
+  const satRefs = useRef<(THREE.Group | null)[]>([]);
   const [hovered, setHovered] = useState<number | null>(null);
   const idle = useRef(0.22);
 
@@ -80,6 +87,15 @@ function Scene({ color, dots, scanning, motion, onHoverDot }: { color: string; d
       if (ringB.current) ringB.current.rotation.z -= dt * (scanning ? 0.9 : 0.1 + m.velY * 0.15);
       if (sats.current) sats.current.rotation.y -= dt * (scanning ? 1.4 : 0.3);
     }
+
+    // report where the anchored satellite is on screen, so an html label line can follow it
+    const anchor = anchorIndex !== undefined ? satRefs.current[anchorIndex] : null;
+    if (anchor && onAnchor) {
+      anchor.getWorldPosition(tmp);
+      const behind = tmp.z < -0.3;
+      tmp.project(state.camera);
+      onAnchor(((tmp.x + 1) / 2) * 100, ((1 - tmp.y) / 2) * 100, behind);
+    }
   });
 
   return (
@@ -105,7 +121,13 @@ function Scene({ color, dots, scanning, motion, onHoverDot }: { color: string; d
           const angle = (i / Math.max(1, dots.length)) * Math.PI * 2;
           const active = hovered === i;
           return (
-            <group key={i} position={[Math.cos(angle) * 2.05, Math.sin(angle * 2) * 0.12, Math.sin(angle) * 2.05]}>
+            <group
+              key={i}
+              ref={(el) => {
+                satRefs.current[i] = el;
+              }}
+              position={[Math.cos(angle) * 2.05, Math.sin(angle * 2) * 0.12, Math.sin(angle) * 2.05]}
+            >
               <mesh scale={active ? 1.9 : 1}>
                 <sphereGeometry args={[0.085, 18, 18]} />
                 <meshBasicMaterial color={d.color} />
@@ -289,7 +311,7 @@ export function SentinelOrb(props: OrbProps) {
             <ambientLight intensity={0.35} />
             <pointLight position={[4, 4, 5]} intensity={40} color="#ffffff" />
             <pointLight position={[-4, -2, -3]} intensity={18} color="#a78bfa" />
-            <Scene color={props.color} dots={props.dots} scanning={!!props.scanning} motion={motion} onHoverDot={onHoverDot} />
+            <Scene color={props.color} dots={props.dots} scanning={!!props.scanning} motion={motion} onHoverDot={onHoverDot} anchorIndex={props.anchorIndex} onAnchor={props.onAnchor} />
           </Canvas>
         </OrbBoundary>
       ) : (
