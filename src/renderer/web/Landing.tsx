@@ -22,11 +22,10 @@ import { FixSimulator } from './FixSimulator';
 // the hero orb, cards and previews all come from the real sample report, so they always match the demo
 const SAMPLE = buildSampleReport();
 const SAMPLE_DOTS = SAMPLE.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }));
-const SAMPLE_TOP = SAMPLE.findings[0];
 
 const SECTIONS = [
   { id: 'checks', label: 'Checks' },
-  { id: 'simulator', label: 'Try it' },
+  { id: 'simulator', label: 'Simulator' },
   { id: 'attack', label: 'ATT&CK' },
   { id: 'privacy', label: 'Privacy' },
   { id: 'faq', label: 'FAQ' },
@@ -145,24 +144,32 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
 
         <div className="relative h-[420px] md:h-[480px]">
           <SentinelOrb className="absolute inset-0" color={gradeColor(SAMPLE.summary.grade)} dots={SAMPLE_DOTS} hint />
-          <div className="glass pointer-events-none absolute top-6 right-0 rounded-xl px-4 py-3">
-            <div className="text-xs text-ink-400">Security score</div>
-            <div className="text-2xl font-semibold">
-              {SAMPLE.summary.score}{' '}
-              <span className="text-base" style={{ color: gradeColor(SAMPLE.summary.grade) }}>
-                Grade {SAMPLE.summary.grade}
-              </span>
+
+          {/* thin leader lines turn the orb into a labelled diagram */}
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="81" y1="14" x2="58" y2="40" stroke="rgb(199 203 214 / 0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line x1="10" y1="76" x2="9" y2="53" stroke="rgb(199 203 214 / 0.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <span className="pointer-events-none absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-200" style={{ left: '58%', top: '40%' }} />
+          <span className="pointer-events-none absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-200" style={{ left: '9%', top: '53%' }} />
+
+          <div className="glass pointer-events-none absolute top-[4%] right-0 rounded-lg px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-400">Core = score</div>
+            <div className="text-xl font-semibold">
+              {SAMPLE.summary.score} <span style={{ color: gradeColor(SAMPLE.summary.grade) }}>{SAMPLE.summary.grade}</span>
             </div>
           </div>
-          <div className="glass pointer-events-none absolute bottom-16 left-0 rounded-xl px-4 py-3">
-            <div className="text-xs text-bad">Actively exploited</div>
-            <div className="text-sm font-semibold">
-              {SAMPLE_TOP.title} ({SAMPLE_TOP.kevCves[0] ?? 'priority 1'})
+          <div className="glass pointer-events-none absolute top-[76%] left-0 rounded-lg px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-400">Dots = checks</div>
+            <div className="mt-1 flex items-center gap-3 text-xs text-ink-200">
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-bad" />Fail</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warn" />Warn</span>
+              <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-ok" />Pass</span>
             </div>
           </div>
-          <div className="glass pointer-events-none absolute right-6 bottom-10 rounded-xl px-4 py-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-mint">
-              <WifiOff size={15} /> 0 network requests
+          <div className="glass pointer-events-none absolute top-[76%] right-2 rounded-lg px-3.5 py-2.5">
+            <div className="flex items-center gap-2 text-sm font-medium text-mint">
+              <WifiOff size={14} /> 0 bytes sent
             </div>
           </div>
         </div>

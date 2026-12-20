@@ -300,7 +300,7 @@ export function SentinelOrb(props: OrbProps) {
           {tip.label}
         </div>
       )}
-      {hint && interactive && <div className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] text-ink-400">Drag to spin, click to pulse, point at a dot to name its check</div>}
+      {hint && interactive && <div className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] text-ink-400">Drag to spin it</div>}
     </div>
   );
 }
