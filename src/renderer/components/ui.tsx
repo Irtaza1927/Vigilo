@@ -12,7 +12,7 @@ export function Card({ title, action, className = '', children, delay = 0 }: { t
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={`glass rounded-3xl p-5 ${className}`}
+      className={`glass rounded-2xl p-5 ${className}`}
     >
       {(title || action) && (
         <header className="mb-4 flex items-center justify-between gap-3">

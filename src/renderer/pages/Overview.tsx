@@ -2,10 +2,9 @@
 
 import { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Info, Flame, Radar, Route, ScanLine, ShieldCheck, Sparkles, TrendingDown, TrendingUp, WifiOff } from 'lucide-react';
+import { ArrowLeft, Info, Flame, Route, ScanLine, ShieldCheck, TrendingDown, TrendingUp, WifiOff } from 'lucide-react';
 import { CHECKS } from '../../shared/checks';
 import { DemoInfo } from '../components/DemoInfo';
-import { ScrambleText } from '../components/ScrambleText';
 import { SentinelOrb } from '../components/SentinelOrb';
 import { Button, Card, Chip, CountUp, SeverityTag, StatusPill } from '../components/ui';
 import { displayName, formatDateTime, greeting, timeAgo } from '../lib/format';
@@ -20,16 +19,10 @@ function FirstRun() {
   return (
     <div className="grid min-h-[calc(100vh-8rem)] items-center gap-10 lg:grid-cols-2">
       <div>
-        <Chip tone="mint">
-          <Sparkles size={12} /> Offline security scanner for Windows
-        </Chip>
-        <h1 className="mt-5 text-5xl leading-[1.05] font-semibold tracking-tight">
-          Know exactly how safe
-          <br />
-          <span className="bg-gradient-to-r from-mint to-violet bg-clip-text text-transparent">your PC really is.</span>
-        </h1>
-        <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-ink-300">
-          Vigilo reads your security settings, shows proof for every finding, explains how attackers could chain weaknesses together and hands you a copy-paste fix with an undo. It never touches the internet.
+        <p className="text-sm text-ink-400">Vigilo for Windows 10 and 11</p>
+        <h1 className="mt-3 max-w-[16ch] text-5xl leading-[1.05] font-semibold tracking-tight">See how secure this PC really is.</h1>
+        <p className="mt-5 max-w-[56ch] text-[15px] leading-relaxed text-ink-300">
+          A scan reads nine security settings, shows the evidence behind every result, explains how weaknesses chain into attacks and gives you a fix with an undo. It changes nothing and never connects to the internet.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button onClick={runScan} disabled={scanning || !isWindows}>
@@ -40,20 +33,20 @@ function FirstRun() {
           </Button>
         </div>
         {!isWindows && <p className="mt-4 text-sm text-warn">Scanning works on Windows only. You can still explore the sample report.</p>}
-        <div className="mt-10 grid max-w-lg grid-cols-3 gap-3 text-xs text-ink-300">
-          {[
-            [WifiOff, 'Zero network'],
-            [ShieldCheck, 'Read-only'],
-            [Radar, 'Proof for every result'],
-          ].map(([Icon, label]) => {
-            const I = Icon as typeof WifiOff;
-            return (
-              <div key={label as string} className="glass flex items-center gap-2 rounded-2xl px-3 py-3">
-                <I size={15} className="text-mint" /> {label as string}
-              </div>
-            );
-          })}
-        </div>
+        <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-white/[0.08] pt-5 text-sm">
+          <div>
+            <dt className="text-ink-400">Network use</dt>
+            <dd className="mt-1 text-ink-100">None</dd>
+          </div>
+          <div>
+            <dt className="text-ink-400">Changes made</dt>
+            <dd className="mt-1 text-ink-100">None, read-only</dd>
+          </div>
+          <div>
+            <dt className="text-ink-400">Best results</dt>
+            <dd className="mt-1 text-ink-100">Run as administrator</dd>
+          </div>
+        </dl>
       </div>
       <SentinelOrb className="h-[460px]" color="#5eead4" dots={CHECKS.map((c) => ({ color: '#6b7387', label: `${c.title}: Not scanned yet` }))} scanning={scanning} hint />
     </div>
@@ -117,7 +110,7 @@ export function Overview() {
             <SentinelOrb className="h-full w-full" color={color} dots={r.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }))} scanning={scanning} hint />
           </div>
           <div className="pointer-events-none relative flex h-full min-h-[440px] flex-col justify-end">
-            <ScrambleText text="SECURITY SCORE" className="text-[11px] font-semibold tracking-[0.16em] text-ink-400" />
+            <div className="text-sm text-ink-400">Security score</div>
             <div className="mt-1 flex items-end gap-3">
               <CountUp value={summary.score} className="text-7xl leading-none font-semibold tracking-tight" />
               <span className="mb-2 text-ink-400">/ 100</span>
@@ -166,7 +159,7 @@ export function Overview() {
           delay={0.12}
           action={
             <button onClick={() => setPage('findings')} className="no-drag flex items-center gap-1 text-xs text-ink-400 hover:text-ink-100">
-              All findings <ArrowRight size={13} />
+              All findings
             </button>
           }
         >
@@ -193,7 +186,6 @@ export function Overview() {
                         <span className="block truncate text-xs text-ink-400">{f.summary}</span>
                       </span>
                       <SeverityTag severity={f.severity} />
-                      <ArrowRight size={15} className="text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-ink-100" />
                     </button>
                   </li>
                 );
@@ -229,7 +221,7 @@ export function Overview() {
           action={
             r.attackPaths.length > 0 && (
               <button onClick={() => setPage('paths')} className="no-drag flex items-center gap-1 text-xs text-ink-400 hover:text-ink-100">
-                Explore <ArrowRight size={13} />
+                Open
               </button>
             )
           }
@@ -243,7 +235,7 @@ export function Overview() {
                   <Route size={16} className="mt-0.5 shrink-0 text-bad" />
                   <span>
                     <span className="block text-sm font-semibold">{p.title}</span>
-                    <span className="block text-xs text-ink-400">{p.steps.length} steps · {p.impact}</span>
+                    <span className="block text-xs text-ink-400">{p.impact}</span>
                   </span>
                 </button>
               ))}

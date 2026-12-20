@@ -36,7 +36,7 @@ export function CodeBlock({ label, code, tone = 'mint' }: { label: string; code:
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-950/70">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2">
-        <span className={`text-[11px] font-semibold uppercase tracking-[0.14em] ${tone === 'mint' ? 'text-mint' : 'text-ink-300'}`}>{label}</span>
+        <span className={`text-xs ${tone === 'mint' ? 'text-mint' : 'text-ink-300'}`}>{label}</span>
         <button onClick={onCopy} className="no-drag inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-300 transition hover:bg-white/5 hover:text-ink-100" aria-label={`Copy ${label}`}>
           {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
           {copied ? 'Copied' : 'Copy'}

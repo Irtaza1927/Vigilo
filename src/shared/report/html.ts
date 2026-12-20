@@ -34,7 +34,7 @@ export const REPORT_CSS = `
 .vr h1{font-size:26px;line-height:1.2;margin:28px 0 6px;letter-spacing:-.01em}
 .vr h2{font-size:17px;margin:34px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--ink);break-after:avoid;page-break-after:avoid}
 .vr h3{font-size:15px;margin:0}
-.vr h4{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:16px 0 6px;break-after:avoid}
+.vr h4{font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 6px;break-after:avoid}
 .vr p{margin:6px 0}
 .vr .mono,.vr pre,.vr code{font-family:Consolas,"JetBrains Mono","Courier New",monospace}
 .vr .brandbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -48,20 +48,20 @@ export const REPORT_CSS = `
 .vr .notice.sample{background:#fffbeb;border-color:#fcd34d;color:#92400e}
 .vr .notice.redacted{background:#f0fdfa;border-color:#99f6e4;color:#115e59}
 .vr .notice.tampered{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
-.vr .scoreband{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center;margin-top:22px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);break-inside:avoid}
+.vr .scoreband{display:grid;grid-template-columns:170px 1fr;gap:22px;align-items:center;margin-top:22px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);break-inside:avoid}
 .vr .ring{position:relative;width:150px;height:150px}
 .vr .ring svg{transform:rotate(-90deg)}
 .vr .ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .vr .ring .num{font-size:40px;font-weight:700;line-height:1}
 .vr .ring .of{font-size:11px;color:var(--soft)}
 .vr .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.vr .tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.vr .tile .k{font-size:10.5px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.vr .tile{border-left:1px solid var(--line);padding:4px 12px}
+.vr .tile .k{font-size:11.5px;color:var(--soft)}
 .vr .tile .v{font-size:22px;font-weight:700;line-height:1.3}
 .vr .grade{display:inline-block;font-weight:800;font-size:15px;padding:2px 10px;border-radius:6px;color:#fff}
 .vr table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
 .vr th,.vr td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
-.vr th{background:var(--panel);font-weight:600;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.vr th{background:var(--panel);font-weight:600;color:var(--muted);font-size:11.5px}
 .vr tr{break-inside:avoid;page-break-inside:avoid}
 .vr td.mono{font-size:11px;word-break:break-all}
 .vr table.ev{table-layout:fixed}
@@ -71,7 +71,7 @@ export const REPORT_CSS = `
 .vr .pill.fail{background:#fee2e2;color:#b91c1c}.vr .pill.warn{background:#fef3c7;color:#b45309}.vr .pill.pass{background:#d1fae5;color:#047857}.vr .pill.unknown{background:#e2e8f0;color:#334155}
 .vr .sev{font-weight:600}.vr .sev.critical{color:var(--bad)}.vr .sev.high{color:#ea580c}.vr .sev.medium{color:var(--warn)}.vr .sev.low{color:var(--soft)}
 .vr .kev{display:inline-block;font-size:10.5px;font-weight:700;color:#b91c1c;border:1px solid #fca5a5;background:#fef2f2;padding:1px 7px;border-radius:6px}
-.vr .finding{border:1px solid var(--line);border-left-width:5px;border-radius:12px;padding:16px 18px;margin:14px 0;break-inside:auto}
+.vr .finding{border-top:1px solid var(--line);border-left:4px solid var(--line);padding:14px 0 18px 16px;margin:0 0 6px;break-inside:auto}
 .vr .finding.fail{border-left-color:var(--bad)}.vr .finding.warn{border-left-color:var(--warn)}.vr .finding.pass{border-left-color:var(--ok)}.vr .finding.unknown{border-left-color:var(--unk)}
 .vr .fhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;break-after:avoid}
 .vr .fmeta{font-size:11.5px;color:var(--soft);margin-top:2px}
@@ -83,10 +83,7 @@ export const REPORT_CSS = `
 .vr .chip{font-size:10.5px;border:1px solid #ddd6fe;background:#f5f3ff;color:#5b21b6;padding:2px 8px;border-radius:6px}
 .vr .chip b{font-family:Consolas,monospace}
 .vr .refs{font-size:11px;color:var(--soft);margin-top:8px}
-.vr .path{border:1px solid #fecaca;background:#fff7f7;border-radius:12px;padding:14px 16px;margin:12px 0;break-inside:avoid}
-.vr .steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.vr .step{font-size:11px;border:1px solid #ddd6fe;background:#fff;border-radius:6px;padding:3px 8px}
-.vr .arrow{color:var(--bad);font-weight:700}
+.vr .path{border-left:4px solid var(--bad);padding:4px 0 4px 16px;margin:18px 0;break-inside:avoid}
 .vr ol.top{margin:6px 0 0 18px;padding:0}
 .vr ol.top li{margin:3px 0}
 .vr .integrity{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel);break-inside:avoid}
@@ -146,7 +143,7 @@ function findingHtml(f: Finding): string {
   const techniques = f.techniques.map((t) => `<span class="chip"><b>${escapeHtml(t.id)}</b> ${escapeHtml(t.name)}</span>`).join('');
   return `<section class="finding ${escapeHtml(f.status)}">
     <div class="fhead">${pill(f.status)}<h3>${f.priority ? `${f.priority}. ` : ''}${escapeHtml(f.title)}</h3>${kev}</div>
-    <div class="fmeta">${actionable ? `<span class="sev ${escapeHtml(f.severity)}">${SEVERITY_LABEL[f.severity]} severity</span> · ` : ''}${CONFIDENCE_LABEL[f.confidence]} confidence · Check ID <span class="mono">${escapeHtml(f.checkId)}</span></div>
+    <div class="fmeta">${actionable ? `<span class="sev ${escapeHtml(f.severity)}">${SEVERITY_LABEL[f.severity]} severity</span>, ` : ''}${CONFIDENCE_LABEL[f.confidence].toLowerCase()} confidence, check ID <span class="mono">${escapeHtml(f.checkId)}</span></div>
     <p class="summary">${escapeHtml(f.summary)}</p>
     <h4>Why it matters</h4><p>${escapeHtml(f.plain)}</p>
     <h4>Technical detail</h4><p>${escapeHtml(f.technical)}</p>
@@ -154,7 +151,7 @@ function findingHtml(f: Finding): string {
     <table class="ev"><thead><tr><th style="width:30%">Source</th><th style="width:22%">Key</th><th style="width:48%">Value</th></tr></thead><tbody>${evidence}</tbody></table>
     ${rem}
     <div class="chips">${techniques}</div>
-    <div class="refs">References: ${f.references.map(escapeHtml).join(' · ')}</div>
+    <div class="refs">References: ${f.references.map(escapeHtml).join('; ')}</div>
   </section>`;
 }
 
@@ -182,7 +179,7 @@ export function buildReportParts(sealed: SealedReport, options: { integrityOk?: 
     ? report.attackPaths
         .map((p) => `<div class="path"><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.story)}</p><p><strong>Impact:</strong> ${escapeHtml(p.impact)}</p>
           <p class="fmeta">Made possible by: ${p.checkIds.map((id) => escapeHtml(report.findings.find((f) => f.checkId === id)?.title ?? id)).join(', ')}</p>
-          <div class="steps">${p.steps.map((s, i) => `${i ? '<span class="arrow">&rarr;</span>' : ''}<span class="step"><b class="mono">${escapeHtml(s.id)}</b> ${escapeHtml(s.name)}</span>`).join('')}</div></div>`)
+          <table><thead><tr><th style="width:8%">Step</th><th style="width:26%">Tactic</th><th>Technique</th></tr></thead><tbody>${p.steps.map((s, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(s.tactic ?? '')}</td><td><b class="mono">${escapeHtml(s.id)}</b> ${escapeHtml(s.name)}</td></tr>`).join('')}</tbody></table></div>`)
         .join('')
     : '<p>None of the weaknesses found combine into a known attack path.</p>';
 
@@ -202,7 +199,7 @@ export function buildReportParts(sealed: SealedReport, options: { integrityOk?: 
   </div>
 
   <h1>Windows Security Posture Report</h1>
-  <p class="lead">Prepared for <strong>${escapeHtml(meta.hostname)}</strong> · ${escapeHtml(meta.osCaption)} · Generated offline by Vigilo ${escapeHtml(meta.appVersion)}</p>
+  <p class="lead">Prepared for <strong>${escapeHtml(meta.hostname)}</strong>, ${escapeHtml(meta.osCaption)}. Generated offline by Vigilo ${escapeHtml(meta.appVersion)}.</p>
   ${notices}
 
   <div class="scoreband">
@@ -263,7 +260,7 @@ export function buildReportParts(sealed: SealedReport, options: { integrityOk?: 
     <p style="margin-top:10px">This report was produced entirely on the scanned computer. Vigilo has no servers, no accounts and no telemetry.</p>
   </div>
 
-  <div class="endnote"><span>Generated by Vigilo ${escapeHtml(meta.appVersion)} · github.com/Irtaza1927/Vigilo</span><span>Report ID ${escapeHtml(meta.scanId)}</span></div>
+  <div class="endnote"><span>Generated by Vigilo ${escapeHtml(meta.appVersion)}, github.com/Irtaza1927/Vigilo</span><span>Report ID ${escapeHtml(meta.scanId)}</span></div>
 </div>`;
 
   return { css: REPORT_CSS, body };

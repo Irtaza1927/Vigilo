@@ -17,10 +17,10 @@ const RULES: PathRule[] = [
     requires: ['smb', 'firewall'],
     checkIds: ['firewall', 'smb'],
     steps: [
-      { id: 'T1046', name: 'Network Service Discovery' },
-      { id: 'T1210', name: 'Exploitation of Remote Services' },
-      { id: 'T1570', name: 'Lateral Tool Transfer' },
-      { id: 'T1486', name: 'Data Encrypted for Impact' },
+      { id: 'T1046', name: 'Network Service Discovery', tactic: 'Discovery' },
+      { id: 'T1210', name: 'Exploitation of Remote Services', tactic: 'Lateral Movement' },
+      { id: 'T1570', name: 'Lateral Tool Transfer', tactic: 'Lateral Movement' },
+      { id: 'T1486', name: 'Data Encrypted for Impact', tactic: 'Impact' },
     ],
   },
   {
@@ -31,10 +31,10 @@ const RULES: PathRule[] = [
     requires: ['rdp', 'accounts'],
     checkIds: ['rdp', 'accounts'],
     steps: [
-      { id: 'T1046', name: 'Network Service Discovery' },
-      { id: 'T1110', name: 'Brute Force' },
-      { id: 'T1021.001', name: 'Remote Services: Remote Desktop Protocol' },
-      { id: 'T1078', name: 'Valid Accounts' },
+      { id: 'T1046', name: 'Network Service Discovery', tactic: 'Discovery' },
+      { id: 'T1110', name: 'Brute Force', tactic: 'Credential Access' },
+      { id: 'T1021.001', name: 'Remote Services: Remote Desktop Protocol', tactic: 'Lateral Movement' },
+      { id: 'T1078', name: 'Valid Accounts', tactic: 'Persistence' },
     ],
   },
   {
@@ -45,9 +45,9 @@ const RULES: PathRule[] = [
     requires: ['defender', 'startup'],
     checkIds: ['defender', 'startup'],
     steps: [
-      { id: 'T1204', name: 'User Execution' },
-      { id: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools' },
-      { id: 'T1547.001', name: 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder' },
+      { id: 'T1204', name: 'User Execution', tactic: 'Execution' },
+      { id: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools', tactic: 'Defense Evasion' },
+      { id: 'T1547.001', name: 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder', tactic: 'Persistence' },
     ],
   },
   {
@@ -58,9 +58,9 @@ const RULES: PathRule[] = [
     requires: ['uac', 'defender'],
     checkIds: ['defender', 'uac'],
     steps: [
-      { id: 'T1204', name: 'User Execution' },
-      { id: 'T1548.002', name: 'Abuse Elevation Control Mechanism: Bypass User Account Control' },
-      { id: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools' },
+      { id: 'T1204', name: 'User Execution', tactic: 'Execution' },
+      { id: 'T1548.002', name: 'Abuse Elevation Control Mechanism: Bypass User Account Control', tactic: 'Privilege Escalation' },
+      { id: 'T1562.001', name: 'Impair Defenses: Disable or Modify Tools', tactic: 'Defense Evasion' },
     ],
   },
   {
@@ -71,8 +71,8 @@ const RULES: PathRule[] = [
     requires: ['bitlocker'],
     checkIds: ['bitlocker', 'accounts'],
     steps: [
-      { id: 'T1005', name: 'Data from Local System' },
-      { id: 'T1003', name: 'OS Credential Dumping' },
+      { id: 'T1005', name: 'Data from Local System', tactic: 'Collection' },
+      { id: 'T1003', name: 'OS Credential Dumping', tactic: 'Credential Access' },
     ],
   },
   {
@@ -83,8 +83,8 @@ const RULES: PathRule[] = [
     requires: ['updates'],
     checkIds: ['updates', 'uac'],
     steps: [
-      { id: 'T1203', name: 'Exploitation for Client Execution' },
-      { id: 'T1068', name: 'Exploitation for Privilege Escalation' },
+      { id: 'T1203', name: 'Exploitation for Client Execution', tactic: 'Execution' },
+      { id: 'T1068', name: 'Exploitation for Privilege Escalation', tactic: 'Privilege Escalation' },
     ],
   },
 ];

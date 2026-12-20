@@ -1,11 +1,9 @@
-// the attack paths page: shows how individual weaknesses combine into real attacks.
+// the attack paths page: shows how individual weaknesses on this pc combine into real attacks.
 
-import { ShieldCheck } from 'lucide-react';
 import { AttackPathFlow } from '../components/AttackPathFlow';
-import { Card } from '../components/ui';
 import { useStore } from '../lib/store';
 
-/** lists every triggered attack path. */
+/** lists every triggered attack path as a kill chain. */
 export function AttackPaths() {
   const { bundle, goToFinding } = useStore();
   if (!bundle) return <p className="text-ink-300">Run a scan to see attack paths.</p>;
@@ -14,20 +12,17 @@ export function AttackPaths() {
     <div className="space-y-6">
       <header>
         <h1 className="text-3xl font-semibold tracking-tight">Attack Paths</h1>
-        <p className="mt-1 max-w-3xl text-sm text-ink-300">
-          Attackers rarely use one weakness alone. Each path below appears only when every weakness it needs is present on this PC, and every step is mapped to MITRE ATT&amp;CK.
+        <p className="mt-1 max-w-[72ch] text-sm text-ink-300">
+          Attackers rarely rely on one weakness. A path is listed only when every weakness it needs was found on this PC. Each step names its MITRE ATT&amp;CK tactic and technique, so you can see where fixing one check breaks the chain.
         </p>
       </header>
-      {r.attackPaths.length === 0 ? (
-        <Card>
-          <div className="flex items-center gap-3 text-ok">
-            <ShieldCheck size={20} />
-            <span className="text-sm">No attack paths found. Your remaining weak spots (if any) do not chain together into a known attack.</span>
-          </div>
-        </Card>
-      ) : (
-        r.attackPaths.map((p, i) => <AttackPathFlow key={p.id} path={p} findings={r.findings} onOpenCheck={goToFinding} index={i} />)
-      )}
+      <div className="rounded-xl border border-white/[0.08] bg-ink-900/60 px-7 py-4">
+        {r.attackPaths.length === 0 ? (
+          <p className="py-4 text-sm text-ink-300">No attack paths. The weaknesses found, if any, do not combine into a known chain.</p>
+        ) : (
+          r.attackPaths.map((p, i) => <AttackPathFlow key={p.id} path={p} findings={r.findings} onOpenCheck={goToFinding} index={i} />)
+        )}
+      </div>
     </div>
   );
 }

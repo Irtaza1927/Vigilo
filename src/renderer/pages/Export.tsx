@@ -80,7 +80,7 @@ export function Export() {
 
       <div className="grid gap-5 md:grid-cols-3">
         {OPTIONS.map((o) => (
-          <button key={o.id} onClick={() => setFormat(o.id)} className={`no-drag glass rounded-3xl p-6 text-left transition ${format === o.id ? 'ring-1 ring-mint/50' : ''}`}>
+          <button key={o.id} onClick={() => setFormat(o.id)} className={`no-drag glass rounded-2xl p-6 text-left transition ${format === o.id ? 'ring-1 ring-mint/50' : ''}`}>
             <div className="flex h-6 items-center justify-between">
               <o.icon size={22} className={format === o.id ? 'text-mint' : 'text-ink-300'} />
               {format === o.id && <CircleCheck size={18} className="text-mint" />}

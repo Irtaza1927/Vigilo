@@ -1,40 +1,41 @@
 // the public landing page for the web build (vercel or netlify).
-// it explains vigilo, runs a live demo on sample data and opens report files locally.
+// it explains vigilo with its real content (the nine checks, what a finding contains), runs a live demo
+// on clearly labelled sample data and opens report files locally.
 
 import { useRef, useState, type DragEvent } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, BadgeCheck, CircleHelp, Download, FileUp, Fingerprint, History, Info, Route, ScanLine, Undo2, WifiOff } from 'lucide-react';
+import { BadgeCheck, Download, FileUp, Info, WifiOff } from 'lucide-react';
 import type { ScanBundle } from '../../shared/api';
+import { CHECKS } from '../../shared/checks';
+import { getProbe } from '../../shared/probes';
 import { buildSampleReport } from '../../shared/sample';
 import { DemoInfo } from '../components/DemoInfo';
-import { ScrambleText } from '../components/ScrambleText';
 import { SentinelOrb } from '../components/SentinelOrb';
-import { Button, Chip, GithubIcon, Logo } from '../components/ui';
-import { gradeColor, STATUS } from '../lib/meta';
+import { Button, GithubIcon, Logo } from '../components/ui';
 import { DOWNLOAD_URL, GITHUB_URL } from '../config';
+import { gradeColor, STATUS } from '../lib/meta';
 import { sampleBundle } from '../lib/sample';
 import { openReportFile } from './openReport';
 
-const FEATURES = [
-  { icon: Fingerprint, title: 'Proof, Not Claims', text: 'Every finding shows the exact registry value or system property it came from.' },
-  { icon: CircleHelp, title: 'Never Guesses', text: 'If a setting cannot be verified, Vigilo says Unknown instead of pretending.' },
-  { icon: Route, title: 'Attack Paths', text: 'See how separate weaknesses chain into a real attack, mapped to MITRE ATT&CK.' },
-  { icon: Undo2, title: 'Fix and Undo', text: 'Copy-paste fixes with an undo command and an honest note on what could break.' },
-  { icon: History, title: 'Drift Detection', text: 'Spot what changed since your last scan, like a new program sneaking into startup.' },
-  { icon: WifiOff, title: 'Verifiable Zero Network', text: 'A build-time code guard and a runtime kill switch prove nothing leaves your PC.' },
+// what every finding contains, described by what the user gets
+const FINDING_PARTS = [
+  { term: 'Evidence', text: 'The exact cmdlet or registry key that was read, and the value it returned. You can check every result yourself.' },
+  { term: 'An honest status', text: 'Pass, Warning, Fail or Unknown. When a setting cannot be verified, Vigilo says so instead of guessing, and it does not count towards the score.' },
+  { term: 'Fix and undo', text: 'A PowerShell command to fix the problem, a command to reverse it, and a note on what the change could break.' },
+  { term: 'Attack context', text: 'The MITRE ATT&CK techniques involved, and whether a matching vulnerability is in the CISA list of actively exploited flaws.' },
+  { term: 'Change history', text: 'Each scan is kept on your PC, so the next one can show what changed, such as a new program added to startup.' },
 ];
 
 const STEPS = [
-  { n: '01', title: 'Download', text: 'Grab the portable Windows app. No installer, no account, no sign up.' },
-  { n: '02', title: 'Scan', text: 'One click runs read-only checks in seconds. Nothing on your system changes.' },
-  { n: '03', title: 'Fix', text: 'Follow the priority list. Attackers\u2019 favourite weaknesses come first.' },
+  { title: 'Download', text: 'Get the portable app from GitHub. There is no installer, account or sign up.' },
+  { title: 'Scan', text: 'One click runs ten read-only probes. Nothing on your system is changed.' },
+  { title: 'Fix', text: 'Work down the ranked list. Actively exploited weaknesses come first.' },
 ];
 
 // the hero orb and floating cards show the real sample report, so they always match the live demo
 const SAMPLE = buildSampleReport();
 const SAMPLE_DOTS = SAMPLE.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }));
 const SAMPLE_TOP = SAMPLE.findings[0];
-const HEADLINE = ['Scans', 'everything.'];
 
 /** the landing page. onopen receives a verified report bundle. */
 export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
@@ -74,9 +75,9 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
           <span className="text-lg font-semibold tracking-tight">Vigilo</span>
         </div>
         <div className="hidden items-center gap-8 text-sm text-ink-300 md:flex">
-          <a href="#features" className="hover:text-ink-100">Features</a>
-          <a href="#how" className="hover:text-ink-100">How It Works</a>
-          <a href="#viewer" className="hover:text-ink-100">Report Viewer</a>
+          <a href="#checks" className="hover:text-ink-100">The checks</a>
+          <a href="#how" className="hover:text-ink-100">How it works</a>
+          <a href="#viewer" className="hover:text-ink-100">Open a report</a>
         </div>
         <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm hover:bg-white/5">
           <GithubIcon /> GitHub
@@ -84,30 +85,24 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
       </nav>
 
       <section className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-6 pt-10 pb-24 lg:grid-cols-[1.1fr_1fr]">
-        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-          <Chip tone="mint">
-            <ScanLine size={12} /> Open source · Windows · 100% offline
-          </Chip>
-          <h1 className="mt-6 text-5xl leading-[1.02] font-semibold tracking-tight md:text-7xl">
-            {HEADLINE.map((word, i) => (
-              <motion.span key={word} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.1 + i * 0.12, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-                {word}
-              </motion.span>
-            ))}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
+          <p className="text-sm text-ink-400">Open source security scanner for Windows 10 and 11</p>
+          <h1 className="mt-5 text-5xl leading-[1.02] font-semibold tracking-tight md:text-7xl">
+            Scans everything.
             <br />
-            <ScrambleText text="Sends nothing." delay={450} duration={1100} className="text-shimmer cursor-default bg-gradient-to-r from-mint via-[#7dd3fc] via-60% to-violet bg-clip-text text-transparent" />
+            <span className="text-shimmer bg-gradient-to-r from-mint via-[#7dd3fc] via-60% to-violet bg-clip-text text-transparent">Sends nothing.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
-            Vigilo checks your PC&apos;s security settings, proves every result, shows how attackers could chain your weak spots together and gives you a fix with an undo. Your data never leaves your machine.
+          <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-300">
+            Vigilo checks your PC&apos;s security settings, shows the evidence behind every result, explains how weak spots chain into attacks and gives you a fix with an undo. Your data never leaves your machine.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
               <Button className="!px-6 !py-3">
-                <Download size={17} /> Get Vigilo for Windows
+                <Download size={17} /> Download for Windows
               </Button>
             </a>
             <Button variant="ghost" className="!px-6 !py-3" onClick={demo}>
-              Try the Live Demo <ArrowRight size={16} />
+              Try the Demo
             </Button>
           </div>
           <button onClick={() => setDemoInfo(true)} className="mt-4 flex items-center gap-1.5 text-xs text-ink-400 transition hover:text-ink-100">
@@ -117,60 +112,84 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
 
         <div className="relative h-[480px]">
           <SentinelOrb className="absolute inset-0" color={gradeColor(SAMPLE.summary.grade)} dots={SAMPLE_DOTS} hint />
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 }} className="glass pointer-events-none absolute top-10 right-0 rounded-2xl px-4 py-3">
-            <div className="text-[11px] text-ink-400">Security Score</div>
+          <div className="glass pointer-events-none absolute top-10 right-0 rounded-xl px-4 py-3">
+            <div className="text-xs text-ink-400">Security score</div>
             <div className="text-2xl font-semibold">
               {SAMPLE.summary.score}{' '}
               <span className="text-base" style={{ color: gradeColor(SAMPLE.summary.grade) }}>
                 Grade {SAMPLE.summary.grade}
               </span>
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.7 }} className="glass pointer-events-none absolute bottom-16 left-0 rounded-2xl px-4 py-3">
-            <div className="text-[11px] text-bad">Actively exploited</div>
+          </div>
+          <div className="glass pointer-events-none absolute bottom-16 left-0 rounded-xl px-4 py-3">
+            <div className="text-xs text-bad">Actively exploited</div>
             <div className="text-sm font-semibold">
               {SAMPLE_TOP.title} ({SAMPLE_TOP.kevCves[0] ?? 'priority 1'})
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9 }} className="glass pointer-events-none absolute right-6 bottom-10 rounded-2xl px-4 py-3">
+          </div>
+          <div className="glass pointer-events-none absolute right-6 bottom-10 rounded-xl px-4 py-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-mint">
               <WifiOff size={15} /> 0 network requests
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <section id="features" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
-        <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          <ScrambleText text="Built like a security tool." />
-          <br className="md:hidden" /> <span className="text-ink-300">Explained like a friend.</span>
-        </h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <motion.div key={f.title} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="glass rounded-3xl p-6">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-mint/20 to-violet/20">
-                <f.icon size={20} className="text-mint" />
-              </div>
-              <h3 className="mt-5 font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-300">{f.text}</p>
-            </motion.div>
-          ))}
+      <section id="checks" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-end">
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">The nine checks</h2>
+          <p className="max-w-[60ch] text-ink-300">Chosen because they are the settings attackers most often find weak on home and small-office PCs. Each one maps to MITRE ATT&amp;CK, and two are linked to flaws that CISA lists as exploited in real attacks.</p>
         </div>
+        <div className="mt-8 overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-white/[0.08] text-xs text-ink-400">
+              <tr>
+                <th className="px-5 py-3 font-normal">Check</th>
+                <th className="px-5 py-3 font-normal">What Vigilo reads</th>
+                <th className="px-5 py-3 font-normal">ATT&amp;CK</th>
+                <th className="px-5 py-3 font-normal">Exploited CVE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CHECKS.map((c) => (
+                <tr key={c.id} className="border-b border-white/[0.05] align-top last:border-b-0">
+                  <td className="px-5 py-3 font-medium whitespace-nowrap text-ink-100">{c.title}</td>
+                  <td className="px-5 py-3 text-ink-300">{getProbe(c.probeIds[0])?.description}</td>
+                  <td className="px-5 py-3 font-mono text-[12.5px] whitespace-nowrap text-violet">{c.techniques.map((t) => t.id).join(', ')}</td>
+                  <td className="px-5 py-3 font-mono text-[12.5px] whitespace-nowrap text-[#fca5a5]">{c.kevCves.join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="relative z-10 mx-auto grid max-w-6xl gap-10 px-6 pb-24 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">What every result gives you</h2>
+          <p className="mt-4 max-w-[40ch] text-ink-300">A score alone does not tell you what to do. Each of the nine results comes with the same five things.</p>
+        </div>
+        <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {FINDING_PARTS.map((p) => (
+            <div key={p.term} className="grid gap-2 py-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
+              <dt className="font-medium text-ink-100">{p.term}</dt>
+              <dd className="max-w-[62ch] text-ink-300">{p.text}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section id="how" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
-        <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          <ScrambleText text="Three steps." /> <span className="text-ink-300">No account.</span>
-        </h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="glass rounded-3xl p-6">
-              <div className="font-mono text-sm text-violet">{s.n}</div>
-              <h3 className="mt-3 text-xl font-semibold">{s.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-300">{s.text}</p>
-            </div>
+        <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">How it works</h2>
+        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="border-t border-white/15 pt-5">
+              <span className="font-mono text-sm text-mint">Step {i + 1}</span>
+              <h3 className="mt-2 text-xl font-semibold">{s.title}</h3>
+              <p className="mt-2 max-w-[38ch] text-ink-300">{s.text}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section id="viewer" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
@@ -181,22 +200,26 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
-          className={`glass flex flex-col items-center rounded-[2rem] border-dashed px-6 py-14 text-center transition ${dragging ? 'ring-2 ring-mint/60' : ''}`}
+          className={`flex flex-col items-start gap-6 rounded-xl border border-dashed px-8 py-10 transition md:flex-row md:items-center md:justify-between ${dragging ? 'border-mint bg-mint/[0.05]' : 'border-white/15 bg-ink-900/50'}`}
         >
-          <FileUp size={30} className="text-mint" />
-          <h2 className="mt-4 text-2xl font-semibold">Open a Vigilo Report</h2>
-          <p className="mt-2 max-w-lg text-sm text-ink-300">Drop a sealed JSON report here. It is checked and verified in your browser only. Nothing is uploaded.</p>
-          <div className="mt-6 flex gap-3">
+          <div className="flex items-start gap-4">
+            <FileUp size={26} className="mt-1 shrink-0 text-mint" />
+            <div>
+              <h2 className="text-2xl font-semibold">Open a Vigilo report</h2>
+              <p className="mt-2 max-w-[56ch] text-sm text-ink-300">Drop a sealed JSON report here, or choose one. It is verified and shown in your browser. Nothing is uploaded.</p>
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-400">
+                <BadgeCheck size={13} /> Reports carry a SHA-256 seal, so an edited file is flagged.
+              </p>
+              {error && <p className="mt-3 text-sm text-bad">{error}</p>}
+            </div>
+          </div>
+          <div className="flex shrink-0 gap-3">
             <Button onClick={() => input.current?.click()}>Choose File</Button>
             <Button variant="ghost" onClick={demo}>
               Use Sample Report
             </Button>
           </div>
           <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
-          {error && <p className="mt-4 text-sm text-bad">{error}</p>}
-          <p className="mt-6 flex items-center gap-1.5 text-xs text-ink-400">
-            <BadgeCheck size={13} /> Reports are sealed with SHA-256. Edited files are flagged.
-          </p>
         </div>
       </section>
 
@@ -204,7 +227,7 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
         <div className="flex items-center gap-2">
           <Logo size={20} /> Vigilo. Scans everything. Sends nothing.
         </div>
-        <div>Made by Irtaza Zahid · MIT License</div>
+        <div>Made by Irtaza Zahid. MIT License.</div>
       </footer>
       <DemoInfo open={demoInfo} onClose={() => setDemoInfo(false)} />
     </div>

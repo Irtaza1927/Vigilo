@@ -38,7 +38,7 @@ export function DemoInfo({ open, onClose }: { open: boolean; onClose: () => void
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-ink-900/95 p-7"
+            className="glass max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-ink-900/95 p-7"
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">

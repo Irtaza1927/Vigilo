@@ -20,10 +20,11 @@ export interface Evidence {
   value: string;
 }
 
-/** a mitre att&ck technique reference. */
+/** a mitre att&ck technique reference. tactic is the att&ck stage it serves in an attack path. */
 export interface Technique {
   id: string;
   name: string;
+  tactic?: string;
 }
 
 /** a copy-paste remediation with its undo command and its side effects. */

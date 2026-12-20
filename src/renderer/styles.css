@@ -109,7 +109,7 @@ body.web {
   /* a glowing edge that brightens nearest the cursor */
   .glass::after {
     padding: 1px;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(94 234 212 / 0.55), rgb(167 139 250 / 0.25) 40%, transparent 70%);
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.35), transparent 65%);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);

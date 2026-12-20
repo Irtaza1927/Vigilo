@@ -1,23 +1,85 @@
-// an expandable card for one finding: summary, plain or technical explanation, evidence, fix, undo and risks.
+// one row of the findings ledger. collapsed, it reads like a line in an audit table.
+// expanded, it shows what was found, the raw evidence and the remediation side by side.
 
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Flame, Lightbulb, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { Check, ChevronRight, Copy } from 'lucide-react';
+import { attackUrl } from '../../shared/api';
 import type { Finding } from '../../shared/types';
-import { CATEGORY_ICON, CONFIDENCE, STATUS } from '../lib/meta';
-import { CodeBlock } from './CodeBlock';
-import { TechniqueChip } from './TechniqueChip';
-import { Chip, SeverityTag, StatusPill } from './ui';
+import { CATEGORY_ICON, CONFIDENCE, SEVERITY, STATUS } from '../lib/meta';
 
-/** renders one finding. auto-expands and scrolls into view when focused. */
+/** the left edge colour of a row, which encodes the status at a glance. */
+const EDGE: Record<Finding['status'], string> = { fail: 'bg-bad', warn: 'bg-warn', pass: 'bg-ok/60', unknown: 'bg-unknown/60' };
+
+/** copies text to the clipboard, with a fallback for restricted environments. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  }
+}
+
+/** the fix and undo commands as two tabs over one code panel. */
+function Remediation({ finding }: { finding: Finding }) {
+  const [tab, setTab] = useState<'fix' | 'undo'>('fix');
+  const [copied, setCopied] = useState(false);
+  const rem = finding.remediation;
+  if (!rem) return null;
+  const code = tab === 'fix' ? rem.fix : rem.rollback;
+
+  /** copies the visible command. */
+  const onCopy = async () => {
+    if (await copyText(code)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }
+  };
+
+  return (
+    <div>
+      <div className="flex items-end justify-between border-b border-white/[0.08]">
+        <div className="flex">
+          {(['fix', 'undo'] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`no-drag -mb-px border-b-2 px-3 py-2 text-sm transition ${tab === t ? 'border-mint text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-200'}`}>
+              {t === 'fix' ? 'Fix' : 'Undo'}
+            </button>
+          ))}
+        </div>
+        <button onClick={onCopy} className="no-drag mb-1.5 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-ink-300 hover:bg-white/5 hover:text-ink-100">
+          {copied ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre className="mt-2 overflow-x-auto rounded-md bg-ink-950 px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-all text-ink-100">{code}</pre>
+      <p className="mt-2 text-xs text-ink-400">{rem.needsAdmin ? 'Run in PowerShell as administrator. ' : ''}Vigilo never runs this for you.</p>
+      <p className="mt-3 border-l-2 border-warn/60 pl-3 text-sm text-ink-300">
+        <span className="text-ink-100">Side effects: </span>
+        {rem.mayBreak}
+      </p>
+    </div>
+  );
+}
+
+/** renders one finding as an expandable ledger row. */
 export function FindingCard({ finding, focused }: { finding: Finding; focused: boolean }) {
   const [open, setOpen] = useState(focused);
   const [view, setView] = useState<'plain' | 'technical'>('plain');
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const Icon = CATEGORY_ICON[finding.category];
   const actionable = finding.status === 'fail' || finding.status === 'warn';
+  const status = STATUS[finding.status];
 
-  // when the user arrives from another page, open and scroll to this card
+  // when the user arrives from another page, open and scroll to this row
   useEffect(() => {
     if (focused) {
       setOpen(true);
@@ -26,114 +88,109 @@ export function FindingCard({ finding, focused }: { finding: Finding; focused: b
   }, [focused]);
 
   return (
-    <motion.article
-      ref={ref}
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`glass overflow-hidden rounded-3xl ${focused ? 'ring-1 ring-mint/40' : ''}`}
-    >
-      <button onClick={() => setOpen((o) => !o)} className="no-drag flex w-full items-start gap-4 p-5 text-left" aria-expanded={open}>
-        <div className={`mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${STATUS[finding.status].bg} ${STATUS[finding.status].text}`}>
-          <Icon size={20} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {finding.priority > 0 && <span className="font-mono text-xs text-ink-400">#{finding.priority}</span>}
-            <h3 className="text-[15px] font-semibold text-ink-100">{finding.title}</h3>
-            <StatusPill status={finding.status} />
-            {finding.kevCves.length > 0 && actionable && (
-              <Chip tone="danger">
-                <Flame size={12} /> Actively exploited
-              </Chip>
-            )}
-          </div>
-          <p className="mt-1.5 text-sm text-ink-300">{finding.summary}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink-400">
-            {actionable && <SeverityTag severity={finding.severity} />}
-            <span>{CONFIDENCE[finding.confidence]}</span>
-            <span>{finding.evidence.length} evidence items</span>
-          </div>
-        </div>
-        <ChevronDown size={18} className={`mt-1 shrink-0 text-ink-400 transition ${open ? 'rotate-180' : ''}`} />
+    <div ref={ref} className={`relative border-b border-white/[0.06] last:border-b-0 ${open ? 'bg-white/[0.025]' : ''}`}>
+      <span className={`absolute inset-y-0 left-0 w-[3px] ${EDGE[finding.status]}`} aria-hidden="true" />
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="no-drag grid w-full grid-cols-[2.5rem_minmax(0,1fr)_7rem_6.5rem_9rem_1.5rem] items-center gap-3 py-3.5 pr-4 pl-5 text-left transition hover:bg-white/[0.03]">
+        <span className="font-mono text-xs text-ink-400 tabular-nums">{finding.priority > 0 ? String(finding.priority).padStart(2, '0') : '--'}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <Icon size={16} className="shrink-0 text-ink-400" />
+          <span className="min-w-0">
+            <span className="block text-[14px] font-medium text-ink-100">{finding.title}</span>
+            <span className="block truncate text-[13px] text-ink-400">{finding.summary}</span>
+          </span>
+        </span>
+        <span className={`flex items-center gap-2 text-[13px] ${status.text}`}>
+          <span className={`h-2 w-2 rounded-[2px] ${EDGE[finding.status]}`} />
+          {status.label}
+        </span>
+        <span className={`text-[13px] ${actionable ? SEVERITY[finding.severity].text : 'text-ink-400'}`}>{actionable ? SEVERITY[finding.severity].label : 'n/a'}</span>
+        <span className="truncate font-mono text-[12px] text-[#fca5a5]">{actionable && finding.kevCves.length > 0 ? finding.kevCves.join(', ') : ''}</span>
+        <ChevronRight size={16} className={`text-ink-400 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
 
       <AnimatePresence initial={false}>
         {open && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}>
-            <div className="space-y-5 border-t border-white/[0.06] px-5 pt-5 pb-6">
-              <div>
-                <div className="mb-3 inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1 text-xs">
-                  {(['plain', 'technical'] as const).map((v) => (
-                    <button key={v} onClick={() => setView(v)} className={`no-drag rounded-full px-3 py-1 font-semibold transition ${view === v ? 'bg-white/10 text-ink-100' : 'text-ink-400 hover:text-ink-200'}`}>
-                      {v === 'plain' ? 'Explain Simply' : 'Technical Detail'}
-                    </button>
-                  ))}
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
+            <div className="grid gap-8 pt-1 pr-6 pb-7 pl-[4.25rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+              <div className="space-y-5">
+                <div>
+                  <div className="flex gap-4 text-sm">
+                    {(['plain', 'technical'] as const).map((v) => (
+                      <button key={v} onClick={() => setView(v)} className={`no-drag pb-1 transition ${view === v ? 'border-b border-ink-100 text-ink-100' : 'text-ink-400 hover:text-ink-200'}`}>
+                        {v === 'plain' ? 'In plain words' : 'Technical detail'}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-3 max-w-[68ch] text-[14px] leading-relaxed text-ink-200">{view === 'plain' ? finding.plain : finding.technical}</p>
                 </div>
-                <p className="flex gap-2 text-sm leading-relaxed text-ink-200">
-                  <Lightbulb size={16} className="mt-0.5 shrink-0 text-mint" />
-                  {view === 'plain' ? finding.plain : finding.technical}
-                </p>
+
+                <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+                  <dt className="text-ink-400">Check ID</dt>
+                  <dd className="font-mono text-ink-200">{finding.checkId}</dd>
+                  <dt className="text-ink-400">Confidence</dt>
+                  <dd className="text-ink-200">{CONFIDENCE[finding.confidence]}</dd>
+                  <dt className="text-ink-400">ATT&amp;CK</dt>
+                  <dd className="space-y-0.5">
+                    {finding.techniques.map((t) => (
+                      <a
+                        key={t.id}
+                        href={attackUrl(t.id)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          if (window.vigilo) {
+                            e.preventDefault();
+                            void window.vigilo.openReference(attackUrl(t.id));
+                          }
+                        }}
+                        className="block text-ink-200 hover:text-mint"
+                      >
+                        <span className="font-mono text-violet">{t.id}</span> {t.name}
+                      </a>
+                    ))}
+                  </dd>
+                  {finding.kevCves.length > 0 && (
+                    <>
+                      <dt className="text-ink-400">Exploited CVE</dt>
+                      <dd className="text-ink-200">
+                        <span className="font-mono text-[#fca5a5]">{finding.kevCves.join(', ')}</span>, listed in the CISA KEV catalog
+                      </dd>
+                    </>
+                  )}
+                  <dt className="text-ink-400">References</dt>
+                  <dd className="text-ink-300">
+                    {finding.references.map((r) => (
+                      <span key={r} className="block">
+                        {r}
+                      </span>
+                    ))}
+                  </dd>
+                </dl>
               </div>
 
-              <div>
-                <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Evidence</h4>
-                <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
-                  <table className="w-full text-left text-[13px]">
-                    <thead className="bg-white/[0.03] text-ink-400">
-                      <tr>
-                        <th className="px-4 py-2 font-medium">Source</th>
-                        <th className="px-4 py-2 font-medium">Key</th>
-                        <th className="px-4 py-2 font-medium">Value</th>
-                      </tr>
-                    </thead>
+              <div className="space-y-6">
+                <div>
+                  <h4 className="mb-2 text-sm text-ink-300">Evidence collected</h4>
+                  <table className="w-full table-fixed text-left text-[12.5px]">
                     <tbody>
                       {finding.evidence.map((e, i) => (
-                        <tr key={i} className="border-t border-white/[0.05] align-top">
-                          <td className="px-4 py-2 text-ink-300">{e.source}</td>
-                          <td className="px-4 py-2 text-ink-200">{e.key}</td>
-                          <td className="px-4 py-2 font-mono text-[12px] break-all text-ink-100">{e.value}</td>
+                        <tr key={i} className="border-t border-white/[0.06] align-top first:border-t-0">
+                          <td className="w-[38%] py-1.5 pr-3 text-ink-400">
+                            <span className="block text-ink-200">{e.key}</span>
+                            <span className="block text-[11.5px]">{e.source}</span>
+                          </td>
+                          <td className="py-1.5 font-mono text-[12px] break-all text-ink-100">{e.value}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                {actionable && <Remediation finding={finding} />}
               </div>
-
-              {actionable && finding.remediation && (
-                <div className="space-y-3">
-                  <div className="grid gap-3 lg:grid-cols-2">
-                    <CodeBlock label={finding.remediation.needsAdmin ? 'Fix (PowerShell as Administrator)' : 'Fix'} code={finding.remediation.fix} />
-                    <CodeBlock label="Undo" code={finding.remediation.rollback} tone="muted" />
-                  </div>
-                  <div className="flex gap-2 rounded-2xl border border-warn/20 bg-warn/[0.06] p-3 text-sm text-ink-200">
-                    <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warn" />
-                    <span>
-                      <strong className="text-ink-100">What could break: </strong>
-                      {finding.remediation.mayBreak}
-                    </span>
-                  </div>
-                  <p className="flex items-center gap-2 text-xs text-ink-400">
-                    <ShieldAlert size={13} /> Vigilo never runs fixes for you. Review each command, then run it yourself.
-                  </p>
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                {finding.kevCves.map((cve) => (
-                  <Chip key={cve} tone="danger">
-                    <Flame size={12} /> {cve} in CISA KEV
-                  </Chip>
-                ))}
-                {finding.techniques.map((t) => (
-                  <TechniqueChip key={t.id} technique={t} />
-                ))}
-              </div>
-              <p className="text-xs text-ink-400">References: {finding.references.join(' · ')}</p>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.article>
+    </div>
   );
 }

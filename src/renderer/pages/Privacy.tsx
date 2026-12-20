@@ -56,7 +56,7 @@ export function Privacy() {
           <div className="flex h-full flex-col gap-6">
             <div className="flex items-center gap-2 text-mint">
               <ShieldCheck size={18} />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em]">{mode === 'desktop' ? 'Live Network Monitor' : 'Report Viewer'}</span>
+              <span className="text-sm">{mode === 'desktop' ? 'Live Network Monitor' : 'Report Viewer'}</span>
             </div>
             {mode === 'desktop' ? (
               <div>
@@ -98,7 +98,7 @@ export function Privacy() {
               </button>
               {openProbe === p.id && (
                 <div className="px-4 pb-4">
-                  <CodeBlock label="Exact Script (Read-Only)" code={p.script.trim()} tone="muted" />
+                  <CodeBlock label="Exact script, read-only" code={p.script.trim()} tone="muted" />
                 </div>
               )}
             </div>

@@ -23,7 +23,7 @@ const FILTERS: Record<ExportOptions['format'], FileFilter> = {
 
 // page footer printed on every pdf page
 const PDF_FOOTER = `<div style="width:100%;padding:0 12mm;font-family:Segoe UI,Arial,sans-serif;font-size:8px;color:#64748b;display:flex;justify-content:space-between">
-<span>Vigilo Security Report &middot; Generated offline &middot; Confidential</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`;
+<span>Vigilo Security Report, generated offline. Confidential.</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`;
 
 /** renders report html to a pdf inside a hidden, sandboxed window with javascript disabled. nothing touches the network. */
 async function htmlToPdf(html: string): Promise<Buffer> {

@@ -65,7 +65,9 @@ function technique(v: unknown, p: string): Technique {
   const r = o(v, p);
   const id = s(r.id, `${p}.id`, 20);
   if (!/^T\d{4}(\.\d{3})?$/.test(id)) fail(`${p}.id`, 'is not a valid ATT&CK id');
-  return { id, name: s(r.name, `${p}.name`, 200) };
+  const t: Technique = { id, name: s(r.name, `${p}.name`, 200) };
+  if (r.tactic !== undefined) t.tactic = s(r.tactic, `${p}.tactic`, 60);
+  return t;
 }
 
 /** validates one evidence row. */
