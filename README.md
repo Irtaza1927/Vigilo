@@ -9,7 +9,7 @@ It ships as two parts built from one codebase:
 | Part | What it does | Where it runs |
 |---|---|---|
 | **Vigilo Desktop** | Runs the scan and shows the full dashboard | Your Windows PC (Electron) |
-| **Vigilo Web** | Landing page, live demo and a viewer for exported reports | Vercel or Netlify |
+| **Vigilo Web** | Landing page and a live demo on sample data | Vercel or Netlify |
 
 ---
 
@@ -22,10 +22,10 @@ It ships as two parts built from one codebase:
 - **Fix and undo.** Every check comes with a fix command, an undo command and an honest note on what could break. Vigilo never runs fixes for you.
 - **Transparent demo.** The web demo runs the real engine on clearly labelled sample data from a fictional laptop, with a built-in explanation of how it was made.
 - **Drift detection.** Every scan is saved locally. Vigilo shows what changed since the last one, including new startup programs.
-- **Tamper-evident results.** Every scan and export is sealed with a SHA-256 hash. Edited reports are flagged.
-- **Professional reports.** Export a branded PDF or HTML report with an executive summary, scan details, a priority action plan, attack paths, every finding with its evidence and fixes, a startup inventory, the scoring methodology and the integrity hash. The PDF is rendered offline.
+- **Tamper-evident history.** Every saved scan is sealed with a SHA-256 hash, so the History screen flags any scan file that was edited later.
+- **Professional PDF report.** A branded report with an executive summary, scan details, a priority action plan, attack paths, every finding with its evidence and fixes, a startup inventory and the scoring methodology. It is rendered offline.
 - **Interactive 3D orb.** Drag to spin it, click to send a pulse and point at a satellite to see which check it represents.
-- **Redaction mode.** Exports can hide your computer name and user name everywhere, so you can share them safely.
+- **Redaction mode.** The PDF can hide your computer name and user name everywhere, so you can share it safely.
 - **Verifiable zero network.** See [Privacy model](#privacy-model).
 
 ## The 9 checks
@@ -95,7 +95,7 @@ Vigilo makes four separate guarantees, so no single mistake can leak data:
 
 Scan history lives only in the app's data folder (`%APPDATA%\Vigilo\scans`) and can be deleted from the Privacy Proof screen.
 
-The web viewer opens reports with the browser's local file reader. Reports are never uploaded.
+The web site is static files only. Its live demo runs entirely in the browser on sample data.
 
 ---
 
@@ -136,7 +136,7 @@ src/
     types.ts        shared data types
   main/             electron main process: window, security, ipc, scanner, local storage
   preload/          the tiny bridge exposed to the sandboxed ui
-  renderer/         react ui: pages, components, web landing page and viewer
+  renderer/         react ui: pages, components, web landing page and live demo
 tests/              unit tests for every check and engine module
 scripts/            build script and the zero-network guard
 ```

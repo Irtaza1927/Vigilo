@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { ArrowLeft, BadgeCheck, Download, Info, ShieldX, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Download, Info, TriangleAlert, X } from 'lucide-react';
 import type { ScanBundle } from '../shared/api';
 import { DemoInfo } from './components/DemoInfo';
 import { ScanOverlay } from './components/ScanOverlay';
@@ -42,7 +42,7 @@ function ErrorBanner() {
   const { error, dismissError } = useStore();
   if (!error) return null;
   return (
-    <div className="mx-8 mt-12 flex items-center gap-3 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-[#fecaca]">
+    <div className="mx-8 mt-6 flex items-center gap-3 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-[#fecaca]">
       <TriangleAlert size={16} />
       <span className="flex-1">{error}</span>
       <button onClick={dismissError} className="no-drag" aria-label="Dismiss">
@@ -55,6 +55,11 @@ function ErrorBanner() {
 /** the desktop experience: shell, pages and the scan overlay. */
 function DesktopApp() {
   const { scanning, progress } = useStore();
+
+  // the desktop window keeps a short title in the taskbar
+  useEffect(() => {
+    document.title = 'Vigilo';
+  }, []);
   return (
     <>
       <Shell banner={<ErrorBanner />}>
@@ -65,10 +70,9 @@ function DesktopApp() {
   );
 }
 
-/** the sticky top bar of the web viewer: a clear way back, the integrity status and demo info. */
+/** the sticky top bar of the web demo: a clear way back, what this is, and the download. */
 function ViewerBar({ bundle, onClose }: { bundle: ScanBundle; onClose: () => void }) {
   const { meta } = bundle.sealed.report;
-  const ok = bundle.integrityOk;
   const [info, setInfo] = useState(false);
   return (
     <>
@@ -77,12 +81,7 @@ function ViewerBar({ bundle, onClose }: { bundle: ScanBundle; onClose: () => voi
           <Button variant="ghost" onClick={onClose} className="!py-1.5">
             <ArrowLeft size={15} /> Back to Home
           </Button>
-          <span className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${ok ? 'bg-ok/10 text-ok ring-ok/25' : 'bg-bad/10 text-bad ring-bad/30'}`}>
-            {ok ? <BadgeCheck size={14} /> : <ShieldX size={14} />}
-            {ok ? 'Integrity verified' : 'Modified after creation: do not trust'}
-          </span>
-          {meta.sample && <span className="rounded-full bg-warn/10 px-3 py-1.5 text-xs font-semibold text-warn ring-1 ring-warn/25">Sample data</span>}
-          {meta.redacted && !meta.sample && <span className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-ink-300 ring-1 ring-white/10">Redacted report</span>}
+          {meta.sample && <span className="rounded-full bg-warn/10 px-3 py-1.5 text-xs font-medium text-warn ring-1 ring-warn/25">Live demo with sample data</span>}
           <div className="ml-auto flex items-center gap-2">
             {meta.sample && (
               <Button variant="ghost" onClick={() => setInfo(true)} className="!py-1.5">
@@ -108,7 +107,7 @@ function WebApp() {
 
   // the web build scrolls like a normal page, the viewer manages its own scroll
   useEffect(() => {
-    document.body.classList.toggle('web', !bundle);
+    document.documentElement.classList.toggle('web', !bundle);
     window.scrollTo(0, 0);
   }, [bundle]);
 

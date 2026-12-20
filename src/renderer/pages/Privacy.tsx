@@ -56,7 +56,7 @@ export function Privacy() {
           <div className="flex h-full flex-col gap-6">
             <div className="flex items-center gap-2 text-mint">
               <ShieldCheck size={18} />
-              <span className="text-sm">{mode === 'desktop' ? 'Live Network Monitor' : 'Report Viewer'}</span>
+              <span className="text-sm">{mode === 'desktop' ? 'Live network monitor' : 'Live demo'}</span>
             </div>
             {mode === 'desktop' ? (
               <div>
@@ -70,8 +70,8 @@ export function Privacy() {
             ) : (
               <div>
                 <div className="text-7xl leading-none font-semibold text-mint">0</div>
-                <div className="mt-2 text-sm text-ink-200">bytes of your report uploaded</div>
-                <p className="mt-4 text-sm leading-relaxed text-ink-400">Report files are opened with your browser&apos;s local file reader, verified against their SHA-256 seal and shown on this page. This site has no server that could receive them.</p>
+                <div className="mt-2 text-sm text-ink-200">bytes sent by this demo</div>
+                <p className="mt-4 text-sm leading-relaxed text-ink-400">This demo runs entirely in your browser on sample data. The site is static files only, with no server that could receive anything. The desktop app goes further and blocks every network request while it runs.</p>
               </div>
             )}
           </div>

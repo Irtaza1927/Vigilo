@@ -1,92 +1,143 @@
 // the public landing page for the web build (vercel or netlify).
-// it explains vigilo with its real content (the nine checks, what a finding contains), runs a live demo
-// on clearly labelled sample data and opens report files locally.
+// it explains vigilo with its real content: the nine checks, live previews built from the real
+// components and sample data, how privacy is enforced, and answers to common questions.
 
-import { useRef, useState, type DragEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { BadgeCheck, Download, FileUp, Info, WifiOff } from 'lucide-react';
+import { ChevronDown, Download, Info, WifiOff } from 'lucide-react';
 import type { ScanBundle } from '../../shared/api';
 import { CHECKS } from '../../shared/checks';
-import { getProbe } from '../../shared/probes';
+import { seal, webSha256 } from '../../shared/engine/seal';
+import { getProbe, PROBES } from '../../shared/probes';
 import { buildSampleReport } from '../../shared/sample';
+import type { SealedReport } from '../../shared/types';
+import { AttackPathFlow } from '../components/AttackPathFlow';
+import { BackToTop } from '../components/BackToTop';
 import { DemoInfo } from '../components/DemoInfo';
+import { FindingCard } from '../components/FindingCard';
+import { ReportPreview } from '../components/ReportPreview';
 import { SentinelOrb } from '../components/SentinelOrb';
 import { Button, GithubIcon, Logo } from '../components/ui';
 import { DOWNLOAD_URL, GITHUB_URL } from '../config';
 import { gradeColor, STATUS } from '../lib/meta';
 import { sampleBundle } from '../lib/sample';
-import { openReportFile } from './openReport';
 
-// what every finding contains, described by what the user gets
-const FINDING_PARTS = [
-  { term: 'Evidence', text: 'The exact cmdlet or registry key that was read, and the value it returned. You can check every result yourself.' },
-  { term: 'An honest status', text: 'Pass, Warning, Fail or Unknown. When a setting cannot be verified, Vigilo says so instead of guessing, and it does not count towards the score.' },
-  { term: 'Fix and undo', text: 'A PowerShell command to fix the problem, a command to reverse it, and a note on what the change could break.' },
-  { term: 'Attack context', text: 'The MITRE ATT&CK techniques involved, and whether a matching vulnerability is in the CISA list of actively exploited flaws.' },
-  { term: 'Change history', text: 'Each scan is kept on your PC, so the next one can show what changed, such as a new program added to startup.' },
-];
-
-const STEPS = [
-  { title: 'Download', text: 'Get the portable app from GitHub. There is no installer, account or sign up.' },
-  { title: 'Scan', text: 'One click runs ten read-only probes. Nothing on your system is changed.' },
-  { title: 'Fix', text: 'Work down the ranked list. Actively exploited weaknesses come first.' },
-];
-
-// the hero orb and floating cards show the real sample report, so they always match the live demo
+// the hero orb, cards and previews all come from the real sample report, so they always match the demo
 const SAMPLE = buildSampleReport();
 const SAMPLE_DOTS = SAMPLE.findings.map((f) => ({ color: STATUS[f.status].hex, label: `${f.title}: ${STATUS[f.status].label}` }));
 const SAMPLE_TOP = SAMPLE.findings[0];
 
-/** the landing page. onopen receives a verified report bundle. */
+const SECTIONS = [
+  { id: 'checks', label: 'Checks' },
+  { id: 'preview', label: 'See it' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'faq', label: 'FAQ' },
+];
+
+const RESULT_PARTS = [
+  { term: 'Evidence', text: 'The exact cmdlet or registry key that was read, and the value it returned.' },
+  { term: 'Honest status', text: 'Pass, Warning, Fail or Unknown. Unknown is never counted as a pass.' },
+  { term: 'Fix and undo', text: 'A PowerShell fix, the command that reverses it and what it could break.' },
+  { term: 'Attack context', text: 'MITRE ATT&CK techniques and any matching flaw on the CISA exploited list.' },
+];
+
+const PRIVACY_LAYERS = [
+  { title: 'No network code', text: 'A check in the build fails if any networking library, fetch call or socket appears anywhere in the source.' },
+  { title: 'Network blocked at runtime', text: 'Every HTTP, HTTPS, WebSocket and FTP request from the app is cancelled and counted. The counter is on the Privacy screen.' },
+  { title: 'Sandboxed interface', text: 'The window runs in the Chromium sandbox with no Node.js access. It can ask for a scan, never for a command.' },
+  { title: `${PROBES.length} fixed, read-only probes`, text: 'Only a frozen list of PowerShell scripts can run. Each one only reads settings, and the app shows every script in full.' },
+];
+
+const FAQ = [
+  { q: 'Windows says "Windows protected your PC". Is Vigilo safe?', a: 'That message appears for any new app that is not yet code-signed. Click More info, then Run anyway. The full source code is on GitHub, so you or anyone can check exactly what it does.' },
+  { q: 'Does Vigilo change anything on my PC?', a: 'No. Every probe only reads settings. Fix commands are shown for you to copy and run yourself, each with an undo command.' },
+  { q: 'Do I need to run it as administrator?', a: 'It works without, but some settings like BitLocker and SMB can only be read fully by an administrator. Without it, those checks use fallback sources or show Unknown rather than guessing.' },
+  { q: 'Does it send my data anywhere?', a: 'No. There are no servers, accounts or telemetry. The app blocks its own network access while it runs. Reports are saved only where you choose.' },
+  { q: 'Does it work on Mac or Linux?', a: 'Not yet. The checks read Windows-specific settings such as the registry, Defender and BitLocker. The live demo on this page works on any device.' },
+  { q: 'Is it free?', a: 'Yes. Vigilo is free and open source under the MIT License.' },
+];
+
+type PreviewTab = 'finding' | 'path' | 'report';
+
+/** highlights the nav link of the section currently in view. */
+function useActiveSection(): string {
+  const [active, setActive] = useState('');
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: '-40% 0px -50% 0px', threshold: [0, 0.25, 0.5] },
+    );
+    SECTIONS.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    });
+    return () => io.disconnect();
+  }, []);
+  return active;
+}
+
+/** the landing page. onopen receives the sample bundle for the live demo. */
 export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
   const [demoInfo, setDemoInfo] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [tab, setTab] = useState<PreviewTab>('finding');
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [sealedSample, setSealedSample] = useState<SealedReport | null>(null);
+  const active = useActiveSection();
 
-  /** verifies and opens a dropped or picked file. */
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
-    setError(null);
-    try {
-      onOpen(await openReportFile(file));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  };
+  // the header gains a background once the page scrolls
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  /** handles files dropped on the drop zone. */
-  const onDrop = (e: DragEvent) => {
-    e.preventDefault();
-    setDragging(false);
-    void handleFile(e.dataTransfer.files[0]);
-  };
+  // the pdf preview needs the sealed sample report
+  useEffect(() => {
+    void seal(SAMPLE, webSha256).then(setSealedSample);
+  }, []);
 
   const demo = async () => onOpen(await sampleBundle());
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   return (
-    <div className="relative min-h-full overflow-x-hidden">
+    <div className="relative min-h-full overflow-x-clip">
       <div className="aurora" />
       <div className="grid-bg" />
 
-      <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2.5">
-          <Logo size={28} />
-          <span className="text-lg font-semibold tracking-tight">Vigilo</span>
-        </div>
-        <div className="hidden items-center gap-8 text-sm text-ink-300 md:flex">
-          <a href="#checks" className="hover:text-ink-100">The checks</a>
-          <a href="#how" className="hover:text-ink-100">How it works</a>
-          <a href="#viewer" className="hover:text-ink-100">Open a report</a>
-        </div>
-        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm hover:bg-white/5">
-          <GithubIcon /> GitHub
-        </a>
-      </nav>
+      <header className={`sticky top-0 z-40 transition-colors duration-300 ${scrolled ? 'border-b border-white/[0.06] bg-ink-950/80 backdrop-blur-xl' : 'border-b border-transparent'}`}>
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <button onClick={toTop} className="flex items-center gap-2.5 rounded-lg" aria-label="Vigilo, back to top">
+            <Logo size={28} />
+            <span className="text-lg font-semibold tracking-tight">Vigilo</span>
+          </button>
+          <div className="hidden items-center gap-1 text-sm md:flex">
+            {SECTIONS.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className={`rounded-md px-3 py-1.5 transition ${active === s.id ? 'bg-white/[0.07] text-ink-100' : 'text-ink-300 hover:text-ink-100'}`}>
+                {s.label}
+              </a>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm text-ink-300 hover:text-ink-100 sm:inline-flex">
+              <GithubIcon /> GitHub
+            </a>
+            <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+              <Button className="!py-1.5">
+                <Download size={15} /> Download
+              </Button>
+            </a>
+          </div>
+        </nav>
+      </header>
 
-      <section className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-6 pt-10 pb-24 lg:grid-cols-[1.1fr_1fr]">
+      <section className="relative z-10 mx-auto grid max-w-6xl items-center gap-8 px-6 pt-12 pb-24 lg:grid-cols-[1.1fr_1fr]">
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
-          <p className="text-sm text-ink-400">Open source security scanner for Windows 10 and 11</p>
+          <p className="text-sm text-ink-400">Free, open source security scanner for Windows 10 and 11</p>
           <h1 className="mt-5 text-5xl leading-[1.02] font-semibold tracking-tight md:text-7xl">
             Scans everything.
             <br />
@@ -105,14 +156,14 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
               Try the Demo
             </Button>
           </div>
-          <button onClick={() => setDemoInfo(true)} className="mt-4 flex items-center gap-1.5 text-xs text-ink-400 transition hover:text-ink-100">
+          <button onClick={() => setDemoInfo(true)} className="mt-4 flex items-start gap-1.5 text-left text-xs text-ink-400 transition hover:text-ink-100">
             <Info size={13} /> The demo uses sample data from a fictional laptop. See how it was made.
           </button>
         </motion.div>
 
-        <div className="relative h-[480px]">
+        <div className="relative h-[420px] md:h-[480px]">
           <SentinelOrb className="absolute inset-0" color={gradeColor(SAMPLE.summary.grade)} dots={SAMPLE_DOTS} hint />
-          <div className="glass pointer-events-none absolute top-10 right-0 rounded-xl px-4 py-3">
+          <div className="glass pointer-events-none absolute top-6 right-0 rounded-xl px-4 py-3">
             <div className="text-xs text-ink-400">Security score</div>
             <div className="text-2xl font-semibold">
               {SAMPLE.summary.score}{' '}
@@ -135,10 +186,10 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
         </div>
       </section>
 
-      <section id="checks" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
+      <section id="checks" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-end">
           <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">The nine checks</h2>
-          <p className="max-w-[60ch] text-ink-300">Chosen because they are the settings attackers most often find weak on home and small-office PCs. Each one maps to MITRE ATT&amp;CK, and two are linked to flaws that CISA lists as exploited in real attacks.</p>
+          <p className="max-w-[60ch] text-ink-300">The settings attackers most often find weak on home and small-office PCs. Each maps to MITRE ATT&amp;CK, and two are linked to flaws that CISA lists as exploited in real attacks.</p>
         </div>
         <div className="mt-8 overflow-x-auto rounded-xl border border-white/[0.08] bg-ink-900/60">
           <table className="w-full min-w-[720px] text-left text-sm">
@@ -164,71 +215,149 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
         </div>
       </section>
 
-      <section className="relative z-10 mx-auto grid max-w-6xl gap-10 px-6 pb-24 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <div>
-          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">What every result gives you</h2>
-          <p className="mt-4 max-w-[40ch] text-ink-300">A score alone does not tell you what to do. Each of the nine results comes with the same five things.</p>
-        </div>
-        <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
-          {FINDING_PARTS.map((p) => (
-            <div key={p.term} className="grid gap-2 py-5 sm:grid-cols-[11rem_minmax(0,1fr)]">
-              <dt className="font-medium text-ink-100">{p.term}</dt>
-              <dd className="max-w-[62ch] text-ink-300">{p.text}</dd>
+      <section id="preview" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)]">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">See a real result</h2>
+            <p className="mt-4 max-w-[42ch] text-ink-300">These are the actual app screens, filled with the sample laptop&apos;s data. Every one of the nine results includes:</p>
+            <dl className="mt-6 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              {RESULT_PARTS.map((p) => (
+                <div key={p.term} className="py-3">
+                  <dt className="text-sm font-medium text-ink-100">{p.term}</dt>
+                  <dd className="mt-0.5 text-sm text-ink-400">{p.text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="min-w-0">
+            <div className="mb-4 flex gap-1 border-b border-white/[0.08]" role="tablist">
+              {(
+                [
+                  ['finding', 'A finding'],
+                  ['path', 'An attack path'],
+                  ['report', 'The PDF report'],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`-mb-px border-b-2 px-4 py-2.5 text-sm transition ${tab === id ? 'border-mint text-ink-100' : 'border-transparent text-ink-400 hover:text-ink-200'}`}>
+                  {label}
+                </button>
+              ))}
             </div>
-          ))}
-        </dl>
-      </section>
-
-      <section id="how" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
-        <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">How it works</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="border-t border-white/15 pt-5">
-              <span className="font-mono text-sm text-mint">Step {i + 1}</span>
-              <h3 className="mt-2 text-xl font-semibold">{s.title}</h3>
-              <p className="mt-2 max-w-[38ch] text-ink-300">{s.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section id="viewer" className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          className={`flex flex-col items-start gap-6 rounded-xl border border-dashed px-8 py-10 transition md:flex-row md:items-center md:justify-between ${dragging ? 'border-mint bg-mint/[0.05]' : 'border-white/15 bg-ink-900/50'}`}
-        >
-          <div className="flex items-start gap-4">
-            <FileUp size={26} className="mt-1 shrink-0 text-mint" />
-            <div>
-              <h2 className="text-2xl font-semibold">Open a Vigilo report</h2>
-              <p className="mt-2 max-w-[56ch] text-sm text-ink-300">Drop a sealed JSON report here, or choose one. It is verified and shown in your browser. Nothing is uploaded.</p>
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-400">
-                <BadgeCheck size={13} /> Reports carry a SHA-256 seal, so an edited file is flagged.
-              </p>
-              {error && <p className="mt-3 text-sm text-bad">{error}</p>}
+            <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-ink-900/70">
+              {tab === 'finding' && <FindingCard key="f" finding={SAMPLE_TOP} focused={false} defaultOpen />}
+              {tab === 'path' && SAMPLE.attackPaths[0] && (
+                <div className="px-6 py-2">
+                  <AttackPathFlow path={SAMPLE.attackPaths[0]} findings={SAMPLE.findings} onOpenCheck={() => setTab('finding')} index={0} />
+                </div>
+              )}
+              {tab === 'report' && sealedSample && (
+                <div className="p-3">
+                  <ReportPreview sealed={sealedSample} integrityOk />
+                </div>
+              )}
             </div>
           </div>
-          <div className="flex shrink-0 gap-3">
-            <Button onClick={() => input.current?.click()}>Choose File</Button>
+        </div>
+      </section>
+
+      <section id="privacy" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)]">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Private by construction</h2>
+            <p className="mt-4 max-w-[42ch] text-ink-300">A security tool should not need your trust. These four safeguards are built into the code, and each one can be checked in the source.</p>
+          </div>
+          <ol className="grid gap-x-10 sm:grid-cols-2">
+            {PRIVACY_LAYERS.map((l, i) => (
+              <li key={l.title} className="border-t border-white/[0.08] py-5">
+                <span className="font-mono text-xs text-mint">Safeguard {i + 1}</span>
+                <h3 className="mt-1.5 font-medium text-ink-100">{l.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-400">{l.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="faq" className="relative z-10 mx-auto max-w-6xl scroll-mt-20 px-6 pb-28">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,2fr)]">
+          <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Questions</h2>
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            {FAQ.map((item, i) => {
+              const open = openFaq === i;
+              return (
+                <div key={item.q}>
+                  <button onClick={() => setOpenFaq(open ? null : i)} aria-expanded={open} className="flex w-full items-center justify-between gap-6 py-4 text-left">
+                    <span className="font-medium text-ink-100">{item.q}</span>
+                    <ChevronDown size={18} className={`shrink-0 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                  </button>
+                  {open && <p className="max-w-[68ch] pb-5 text-ink-300">{item.a}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="relative z-10 mx-auto max-w-6xl px-6 pb-24">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-white/[0.1] bg-ink-900/70 px-8 py-8 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-2xl font-semibold">Check your own PC</h2>
+            <p className="mt-2 text-sm text-ink-400">Windows 10 or 11, 64-bit. Portable app, no installer and no account.</p>
+          </div>
+          <div className="flex gap-3">
+            <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+              <Button>
+                <Download size={16} /> Download for Windows
+              </Button>
+            </a>
             <Button variant="ghost" onClick={demo}>
-              Use Sample Report
+              Try the Demo
             </Button>
           </div>
-          <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
         </div>
       </section>
 
-      <footer className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] px-6 py-8 text-sm text-ink-400">
-        <div className="flex items-center gap-2">
-          <Logo size={20} /> Vigilo. Scans everything. Sends nothing.
+      <footer className="relative z-10 border-t border-white/[0.06]">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm sm:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]">
+          <div>
+            <button onClick={toTop} className="flex items-center gap-2 rounded-lg">
+              <Logo size={22} />
+              <span className="font-semibold">Vigilo</span>
+            </button>
+            <p className="mt-3 max-w-[40ch] text-ink-400">Scans everything. Sends nothing. Made by Irtaza Zahid and released under the MIT License.</p>
+          </div>
+          <div>
+            <h3 className="text-ink-200">Product</h3>
+            <ul className="mt-3 space-y-2 text-ink-400">
+              <li>
+                <a href={DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink-100">Download</a>
+              </li>
+              <li>
+                <button onClick={demo} className="hover:text-ink-100">Live demo</button>
+              </li>
+              <li>
+                <a href="#checks" className="hover:text-ink-100">The nine checks</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-ink-200">Source</h3>
+            <ul className="mt-3 space-y-2 text-ink-400">
+              <li>
+                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-ink-100">GitHub repository</a>
+              </li>
+              <li>
+                <a href={`${GITHUB_URL}/issues`} target="_blank" rel="noopener noreferrer" className="hover:text-ink-100">Report an issue</a>
+              </li>
+              <li>
+                <a href={`${GITHUB_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="hover:text-ink-100">MIT License</a>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div>Made by Irtaza Zahid. MIT License.</div>
       </footer>
+
+      <BackToTop threshold={700} />
       <DemoInfo open={demoInfo} onClose={() => setDemoInfo(false)} />
     </div>
   );

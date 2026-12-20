@@ -40,9 +40,22 @@ body {
   overflow: hidden;
 }
 
-/* web pages scroll normally; the desktop shell manages its own scroll areas */
-body.web {
-  overflow: auto;
+/* the landing page scrolls the window normally; the app shell manages its own scroll areas */
+html.web,
+html.web body,
+html.web #root {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+html.web {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.web {
+    scroll-behavior: auto;
+  }
 }
 
 ::selection {

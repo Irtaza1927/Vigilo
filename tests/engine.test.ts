@@ -221,7 +221,7 @@ describe('privacy and integrity', () => {
     const html = buildHtmlReport(await seal(report, webSha256));
     expect(html).toContain('Generated offline by Vigilo');
     expect(html).toContain('<svg class="logo"');
-    for (const section of ['Executive Summary', 'Scan Details', 'Priority Action Plan', 'Attack Paths', 'Detailed Findings', 'Methodology', 'Integrity and Privacy']) expect(html).toContain(section);
+    for (const section of ['Executive Summary', 'Scan Details', 'Priority Action Plan', 'Attack Paths', 'Detailed Findings', 'Methodology', 'Privacy']) expect(html).toContain(section);
     for (const f of report.findings) expect(html).toContain(f.title.replace('&', '&amp;'));
     expect(html).toContain('Sample data.');
     expect(executiveSummary(report)).toContain(`scored it ${report.summary.score} out of 100`);

@@ -1,9 +1,10 @@
 // the application frame: title bar (desktop), sidebar navigation and the scrolling content area.
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Route, ShieldCheck } from 'lucide-react';
 import { useStore, type Page } from '../lib/store';
+import { BackToTop } from './BackToTop';
 import { Logo } from './ui';
 
 const NAV: { id: Page; label: string; icon: typeof LayoutDashboard; desktopOnly?: boolean }[] = [
@@ -16,19 +17,19 @@ const NAV: { id: Page; label: string; icon: typeof LayoutDashboard; desktopOnly?
 ];
 
 /** the left navigation rail with counters and the machine card. */
-function Sidebar({ onClose }: { onClose?: () => void }) {
+function Sidebar({ onClose, onLogo }: { onClose?: () => void; onLogo: () => void }) {
   const { page, setPage, bundle, mode } = useStore();
   const report = bundle?.sealed.report;
   const issues = report ? report.summary.counts.fail + report.summary.counts.warn : 0;
   return (
     <aside className={`flex w-64 shrink-0 flex-col border-r border-white/[0.06] bg-ink-900/60 px-4 pb-4 backdrop-blur-xl ${mode === 'viewer' ? 'pt-6' : 'pt-14'}`}>
-      <div className="mb-8 flex items-center gap-3 px-2">
+      <button onClick={onLogo} className="no-drag mb-8 flex items-center gap-3 rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]" title="Back to top">
         <Logo size={30} />
         <div>
           <div className="text-[17px] font-semibold tracking-tight">Vigilo</div>
           <div className="text-[11px] text-ink-400">Scans everything. Sends nothing.</div>
         </div>
-      </div>
+      </button>
       <nav className="space-y-1">
         {NAV.filter((n) => !(n.desktopOnly && mode === 'viewer')).map((n) => {
           const active = page === n.id;
@@ -61,8 +62,8 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
               </div>
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-400">
-              {mode === 'viewer' ? <FileUp size={12} /> : <ShieldCheck size={12} className={report.meta.isAdmin ? 'text-ok' : 'text-warn'} />}
-              {mode === 'viewer' ? 'Viewing a report file' : report.meta.isAdmin ? 'Full scan (administrator)' : 'Limited scan (not administrator)'}
+              {report.meta.sample ? <FileUp size={12} /> : <ShieldCheck size={12} className={report.meta.isAdmin ? 'text-ok' : 'text-warn'} />}
+              {report.meta.sample ? 'Fictional demo laptop' : report.meta.isAdmin ? 'Full scan (administrator)' : 'Limited scan (not administrator)'}
             </div>
           </div>
         )}
@@ -71,23 +72,50 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   );
 }
 
+/** the sticky top bar of the desktop app: the current page and score. it doubles as the window drag area. */
+function TopBar() {
+  const { page, bundle } = useStore();
+  const label = NAV.find((n) => n.id === page)?.label ?? '';
+  const summary = bundle?.sealed.report.summary;
+  return (
+    <div className="drag sticky top-0 z-30 flex h-11 items-center gap-4 border-b border-white/[0.06] bg-ink-950/75 pr-[150px] pl-8 backdrop-blur-xl">
+      <span className="text-sm font-medium text-ink-200">{label}</span>
+      {summary && (
+        <span className="text-xs text-ink-400">
+          Score <span className="font-semibold text-ink-100 tabular-nums">{summary.score}</span>, grade <span className="font-semibold text-ink-100">{summary.grade}</span>
+          {bundle?.sealed.report.meta.sample ? <span className="ml-2 text-warn">Sample data</span> : null}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** the full app frame. children are the current page. */
 export function Shell({ children, banner, onClose }: { children: ReactNode; banner?: ReactNode; onClose?: () => void }) {
   const { page, mode } = useStore();
+  const main = useRef<HTMLElement>(null);
+
+  // every page change starts at the top
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0 });
+  }, [page]);
+
   return (
     <div className="relative flex h-full">
       <div className="aurora" />
       <div className="grid-bg" />
-      {mode === 'desktop' && <div className="drag fixed inset-x-0 top-0 z-40 h-10" />}
-      <Sidebar onClose={onClose} />
-      <main className="relative flex-1 overflow-y-auto">
-        {banner}
+      {mode === 'desktop' && <div className="drag fixed top-0 left-0 z-40 h-10 w-64" />}
+      <Sidebar onClose={onClose} onLogo={() => main.current?.scrollTo({ top: 0, behavior: 'smooth' })} />
+      <main ref={main} className="relative flex-1 overflow-y-auto">
+        {mode === 'desktop' ? <TopBar /> : banner}
+        {mode === 'desktop' && banner}
         <AnimatePresence mode="wait">
-          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className={`mx-auto max-w-[1280px] px-8 pb-12 ${mode === 'viewer' ? 'pt-8' : 'pt-14'}`}>
+          <motion.div key={page} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }} className="mx-auto max-w-[1280px] px-8 pt-8 pb-24">
             {children}
           </motion.div>
         </AnimatePresence>
       </main>
+      <BackToTop target={main} threshold={400} />
     </div>
   );
 }

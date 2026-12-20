@@ -164,9 +164,8 @@ export interface HistoryItem {
   integrityOk: boolean;
 }
 
-/** options for exporting a report. */
+/** options for exporting the pdf report. */
 export interface ExportOptions {
-  format: 'html' | 'json' | 'pdf';
   redact: boolean;
 }
 

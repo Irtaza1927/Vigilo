@@ -1,7 +1,7 @@
 // ipc handlers: the only bridge between the sandboxed ui and the system.
 // every handler checks that the call came from our own bundled page and validates its arguments.
 
-import { app, BrowserWindow, dialog, ipcMain, shell, type FileFilter, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { writeFile } from 'node:fs/promises';
 import { CHANNELS, isAllowedReference, type ExportResult, type ScanBundle } from '../shared/api';
 import { PROBES } from '../shared/probes';
@@ -15,11 +15,6 @@ import { getBlockedStats } from './security';
 
 let scanning = false;
 
-const FILTERS: Record<ExportOptions['format'], FileFilter> = {
-  html: { name: 'HTML Report', extensions: ['html'] },
-  pdf: { name: 'PDF Report', extensions: ['pdf'] },
-  json: { name: 'Vigilo Sealed Report', extensions: ['json'] },
-};
 
 // page footer printed on every pdf page
 const PDF_FOOTER = `<div style="width:100%;padding:0 12mm;font-family:Segoe UI,Arial,sans-serif;font-size:8px;color:#64748b;display:flex;justify-content:space-between">
@@ -70,8 +65,8 @@ function asScanId(value: unknown): string {
 /** validates export options from the ui. */
 function asExportOptions(value: unknown): ExportOptions {
   const v = value as Partial<ExportOptions> | null;
-  if (!v || (v.format !== 'html' && v.format !== 'json' && v.format !== 'pdf') || typeof v.redact !== 'boolean') throw new Error('Invalid export options');
-  return { format: v.format, redact: v.redact };
+  if (!v || typeof v.redact !== 'boolean') throw new Error('Invalid export options');
+  return { redact: v.redact };
 }
 
 /** finds a stored scan and the one saved right before it. */
@@ -113,13 +108,13 @@ export function registerIpc(trustedUrl: string): void {
     if (!found) throw new Error('Scan not found');
     const report = options.redact ? redactReport(found.sealed.report) : found.sealed.report;
     const sealed = await seal(report, webSha256);
-    const content = options.format === 'json' ? JSON.stringify(sealed, null, 2) : options.format === 'pdf' ? await htmlToPdf(buildHtmlReport(sealed)) : buildHtmlReport(sealed);
+    const content = await htmlToPdf(buildHtmlReport(sealed));
     const stamp = report.meta.finishedAt.slice(0, 10);
     const win = BrowserWindow.fromWebContents(event.sender);
     const dialogOptions = {
       title: 'Save Vigilo Report',
-      defaultPath: `Vigilo-Report-${stamp}${options.redact ? '-redacted' : ''}.${options.format}`,
-      filters: [FILTERS[options.format]],
+      defaultPath: `Vigilo-Report-${stamp}${options.redact ? '-redacted' : ''}.pdf`,
+      filters: [{ name: 'PDF Report', extensions: ['pdf'] }],
     };
     const result = win ? await dialog.showSaveDialog(win, dialogOptions) : await dialog.showSaveDialog(dialogOptions);
     if (result.canceled || !result.filePath) return { saved: false } satisfies ExportResult;

@@ -71,8 +71,8 @@ function Remediation({ finding }: { finding: Finding }) {
 }
 
 /** renders one finding as an expandable ledger row. */
-export function FindingCard({ finding, focused }: { finding: Finding; focused: boolean }) {
-  const [open, setOpen] = useState(focused);
+export function FindingCard({ finding, focused, defaultOpen = false }: { finding: Finding; focused: boolean; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(focused || defaultOpen);
   const [view, setView] = useState<'plain' | 'technical'>('plain');
   const ref = useRef<HTMLDivElement>(null);
   const Icon = CATEGORY_ICON[finding.category];
@@ -175,7 +175,7 @@ export function FindingCard({ finding, focused }: { finding: Finding; focused: b
                     <tbody>
                       {finding.evidence.map((e, i) => (
                         <tr key={i} className="border-t border-white/[0.06] align-top first:border-t-0">
-                          <td className="w-[38%] py-1.5 pr-3 text-ink-400">
+                          <td className="w-[40%] py-1.5 pr-3 text-ink-400 [overflow-wrap:anywhere]">
                             <span className="block text-ink-200">{e.key}</span>
                             <span className="block text-[11.5px]">{e.source}</span>
                           </td>
