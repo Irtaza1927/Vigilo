@@ -1,0 +1,9 @@
+{
+  "title": "Vigilo bundled subset of the CISA Known Exploited Vulnerabilities Catalog",
+  "catalogVersion": "vigilo-bundled-1",
+  "note": "Replace this file with the official export from cisa.gov to refresh it. Vigilo never downloads it.",
+  "vulnerabilities": [
+    { "cveID": "CVE-2017-0144", "vendorProject": "Microsoft", "product": "SMBv1", "vulnerabilityName": "Microsoft Windows SMBv1 Remote Code Execution (EternalBlue)" },
+    { "cveID": "CVE-2019-0708", "vendorProject": "Microsoft", "product": "Remote Desktop Services", "vulnerabilityName": "Microsoft Remote Desktop Services Remote Code Execution (BlueKeep)" }
+  ]
+}

@@ -1,0 +1,14 @@
+# dependencies and build output
+node_modules/
+dist/
+dist-web/
+dist-electron/
+release/
+
+# local files
+.DS_Store
+*.log
+.env
+.env.*
+.vercel
+.netlify
