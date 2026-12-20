@@ -21,7 +21,9 @@ function evaluate(raw: Parameters<CheckDefinition['evaluate']>[0]): CheckResult 
     evidence.push({ source: 'Get-SmbServerConfiguration', key: 'EnableSMB1Protocol', value: show(cmdlet.smb1) });
     evidence.push({ source: 'Get-SmbServerConfiguration', key: 'RequireSecuritySignature', value: show(cmdlet.requireSigning) });
   } else {
-    evidence.push({ source: 'Get-SmbServerConfiguration', key: 'Result', value: str(d.cmdletError) || 'Not available (needs administrator)' });
+    // the cmdlet fails with confusing errors (like "the file name is too long") when the server service is stopped
+    const why = !serverRunning ? 'Not available because the file sharing (Server) service is stopped' : str(d.cmdletError) || 'Not available (needs administrator)';
+    evidence.push({ source: 'Get-SmbServerConfiguration', key: 'Result', value: why });
   }
   evidence.push({ source: 'Registry LanmanServer\\Parameters', key: 'SMB1', value: show(reg?.smb1) });
   evidence.push({ source: 'Registry LanmanServer\\Parameters', key: 'RequireSecuritySignature', value: show(reg?.requireSigning) });

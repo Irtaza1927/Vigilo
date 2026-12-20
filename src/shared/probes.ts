@@ -97,11 +97,16 @@ try {
   if ($g) { $out.guest = [pscustomobject]@{ name = [string]$g.Name; enabled = [bool]$g.Enabled } }
 } catch { $out.guestError = [string]$_.Exception.Message }
 try {
-  $a = [ADSI]("WinNT://" + $env:COMPUTERNAME)
-  $len = $a.MinPasswordLength.Value
-  $bad = $a.MaxBadPasswordsAllowed.Value
-  if ($null -ne $len) { $out.minPasswordLength = [int]$len }
-  if ($null -ne $bad) { $out.lockoutThreshold = [int]$bad }
+  # net accounts prints the effective local policy without needing administrator rights.
+  # labels are translated on non english windows, so each value falls back to its fixed line position.
+  $lines = @(& (Join-Path $env:SystemRoot 'System32\net.exe') accounts 2>$null | Where-Object { $_ -match ':' })
+  if ($lines.Count -lt 6) { throw 'Unexpected net accounts output' }
+  $min = $lines | Where-Object { $_ -like 'Minimum password length*' } | Select-Object -First 1
+  if (-not $min) { $min = $lines[3] }
+  $lock = $lines | Where-Object { $_ -like 'Lockout threshold*' } | Select-Object -First 1
+  if (-not $lock) { $lock = $lines[5] }
+  $out.minPasswordLength = ($min -split ':', 2)[1].Trim()
+  $out.lockoutThreshold = ($lock -split ':', 2)[1].Trim()
 } catch { $out.policyError = [string]$_.Exception.Message }
 [pscustomobject]$out`;
 
@@ -130,7 +135,7 @@ export const PROBES: readonly ProbeDefinition[] = Object.freeze([
   { id: 'bitlocker', description: 'Reads BitLocker protection status for the system drive.', script: BITLOCKER },
   { id: 'defender', description: 'Reads Microsoft Defender status and any antivirus registered with Windows Security Center.', script: DEFENDER },
   { id: 'smb', description: 'Reads SMBv1 and SMB signing settings for file sharing.', script: SMB },
-  { id: 'accounts', description: 'Reads the Guest account state, minimum password length and lockout threshold.', script: ACCOUNTS },
+  { id: 'accounts', description: 'Reads the Guest account state, and the minimum password length and lockout threshold from net accounts.', script: ACCOUNTS },
   { id: 'startup', description: 'Reads programs that start automatically at sign in.', script: STARTUP },
   { id: 'rdp', description: 'Reads Remote Desktop and Network Level Authentication settings.', script: RDP },
   { id: 'uac', description: 'Reads User Account Control settings.', script: UAC },

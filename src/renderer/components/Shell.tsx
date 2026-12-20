@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Download, FileUp, History, LayoutDashboard, ListChecks, Lock, Menu, Route, ShieldCheck, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Download, History, LayoutDashboard, ListChecks, Lock, Menu, Route, ScanLine, ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { timeAgo } from '../lib/format';
+import { gradeColor } from '../lib/meta';
 import { useStore, type Page } from '../lib/store';
+import { AdminRestart } from './AdminRestart';
 import { BackToTop } from './BackToTop';
+import { MachineCard } from './MachineCard';
 import { Logo } from './ui';
 
 const NAV: { id: Page; label: string; icon: typeof LayoutDashboard; desktopOnly?: boolean }[] = [
@@ -57,39 +61,71 @@ function Sidebar({ onClose, onLogo, onNavigate, className = '' }: { onClose?: ()
             <ArrowLeft size={15} /> Back to Home
           </button>
         )}
-        {report && (
-          <div className="glass rounded-2xl p-3">
-            <div className="flex items-center gap-3">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-mint/25 to-violet/25 text-xs font-bold">{report.meta.hostname.slice(0, 2).toUpperCase()}</div>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold">{report.meta.hostname}</div>
-                <div className="truncate text-[11px] text-ink-400">{report.meta.osCaption.replace('Microsoft ', '')}</div>
-              </div>
-            </div>
-            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-ink-400">
-              {report.meta.sample ? <FileUp size={12} /> : <ShieldCheck size={12} className={report.meta.isAdmin ? 'text-ok' : 'text-warn'} />}
-              {report.meta.sample ? 'Fictional demo laptop' : report.meta.isAdmin ? 'Full scan (administrator)' : 'Limited scan (not administrator)'}
-            </div>
-          </div>
-        )}
+        {report && <MachineCard report={report} />}
       </div>
     </aside>
   );
 }
 
-/** the sticky top bar of the desktop app: the current page and score. it doubles as the window drag area. */
-function TopBar() {
-  const { page, bundle } = useStore();
-  const label = NAV.find((n) => n.id === page)?.label ?? '';
-  const summary = bundle?.sealed.report.summary;
+/** explains a limited scan and offers the administrator restart. opens from the top bar. */
+function ScanModeChip({ isAdmin, sample }: { isAdmin: boolean; sample: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (sample) return <span className="rounded-full bg-warn/10 px-2.5 py-1 text-xs text-warn ring-1 ring-warn/25">Sample data</span>;
+  if (isAdmin)
+    return (
+      <span className="flex items-center gap-1.5 rounded-full bg-ok/10 px-2.5 py-1 text-xs text-ok ring-1 ring-ok/25">
+        <ShieldCheck size={13} /> Full scan
+      </span>
+    );
   return (
-    <div className="drag flex h-11 items-center gap-4 border-b border-white/[0.06] bg-ink-950/75 pr-[150px] pl-8 backdrop-blur-xl">
-      <span className="text-sm font-medium text-ink-200">{label}</span>
-      {summary && (
-        <span className="text-xs text-ink-400">
-          Score <span className="font-semibold text-ink-100 tabular-nums">{summary.score}</span>, grade <span className="font-semibold text-ink-100">{summary.grade}</span>
-          {bundle?.sealed.report.meta.sample ? <span className="ml-2 text-warn">Sample data</span> : null}
-        </span>
+    <div className="no-drag relative">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1.5 rounded-full bg-warn/10 px-2.5 py-1 text-xs text-warn ring-1 ring-warn/25 transition hover:bg-warn/20">
+        <ShieldAlert size={13} /> Limited scan
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="absolute top-full right-0 z-50 mt-2 w-80 rounded-xl border border-white/10 bg-ink-850 p-4 shadow-2xl">
+            <h3 className="text-sm font-medium text-ink-100">Vigilo is not running as administrator</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-300">Some settings, like BitLocker and file sharing, can only be read in full by an administrator. Without it, those checks use backup sources or show Unknown.</p>
+            <div className="mt-3">
+              <AdminRestart compact />
+            </div>
+            <p className="mt-3 text-xs text-ink-400">You can also right-click Vigilo and choose Run as administrator.</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** the top bar of the desktop app: where you are, the current result and the scan mode. it is also the window drag area. */
+function TopBar() {
+  const { page, bundle, runScan, scanning } = useStore();
+  const label = NAV.find((n) => n.id === page)?.label ?? '';
+  const report = bundle?.sealed.report;
+  const canScan = window.vigilo?.platform === 'win32';
+  return (
+    <div className="drag flex h-12 items-center gap-4 border-b border-white/[0.06] bg-ink-950/80 pr-[150px] pl-8 backdrop-blur-xl">
+      <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
+        <span className="text-ink-400">Vigilo</span>
+        <ChevronRight size={14} className="text-ink-400" />
+        <span className="font-medium text-ink-100">{label}</span>
+      </nav>
+      {report && (
+        <div className="ml-auto flex items-center gap-3">
+          <span className="flex items-center gap-2 text-xs text-ink-300">
+            <span className="h-2 w-2 rounded-full" style={{ background: gradeColor(report.summary.grade) }} />
+            Grade <span className="font-semibold text-ink-100">{report.summary.grade}</span>
+            <span className="text-ink-400">({report.summary.score}/100)</span>
+          </span>
+          {!report.meta.sample && <span className="text-xs text-ink-400">Scanned {timeAgo(report.meta.finishedAt)}</span>}
+          <ScanModeChip isAdmin={report.meta.isAdmin} sample={report.meta.sample} />
+          {canScan && !report.meta.sample && (
+            <button onClick={runScan} disabled={scanning} className="no-drag flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1 text-xs text-ink-200 transition hover:border-mint/50 hover:text-mint">
+              <ScanLine size={13} /> Scan
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -28,6 +28,7 @@ export interface VigiloApi {
   privacy: () => Promise<PrivacyStatus>;
   clearHistory: () => Promise<boolean>;
   openReference: (url: string) => Promise<void>;
+  relaunchAsAdmin: () => Promise<boolean>;
   onProgress: (callback: (progress: { done: number; total: number }) => void) => () => void;
 }
 
@@ -41,6 +42,7 @@ export const CHANNELS = {
   privacy: 'vigilo:privacy',
   clearHistory: 'vigilo:clear-history',
   openReference: 'vigilo:open-reference',
+  relaunchAsAdmin: 'vigilo:relaunch-admin',
 } as const;
 
 /** external sites the ui may open in the user's own browser, only after a click. */

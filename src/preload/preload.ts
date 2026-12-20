@@ -21,6 +21,7 @@ const api: VigiloApi = {
   privacy: () => ipcRenderer.invoke(CHANNELS.privacy),
   clearHistory: () => ipcRenderer.invoke(CHANNELS.clearHistory),
   openReference: (url) => ipcRenderer.invoke(CHANNELS.openReference, url),
+  relaunchAsAdmin: () => ipcRenderer.invoke(CHANNELS.relaunchAsAdmin),
   onProgress,
 };
 

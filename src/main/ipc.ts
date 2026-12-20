@@ -11,6 +11,7 @@ import { buildHtmlReport } from '../shared/report/html';
 import type { ExportOptions, PrivacyStatus } from '../shared/types';
 import { bundleWithDrift, runScan } from './scanner/scan';
 import { clearHistory, listHistory, loadAll, scansDir } from './storage/history';
+import { relaunchAsAdmin } from './elevate';
 import { getBlockedStats } from './security';
 
 let scanning = false;
@@ -144,6 +145,8 @@ export function registerIpc(trustedUrl: string): void {
     await clearHistory();
     return true;
   });
+
+  handle(CHANNELS.relaunchAsAdmin, () => relaunchAsAdmin());
 
   handle(CHANNELS.openReference, async (_e, url) => {
     if (typeof url !== 'string' || !isAllowedReference(url)) throw new Error('Link not allowed');

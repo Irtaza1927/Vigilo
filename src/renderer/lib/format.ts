@@ -26,8 +26,12 @@ export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
-/** the user's display name with a capital first letter. */
+/** the user's display name in title case, so all-caps or all-lowercase names both read naturally. */
 export function displayName(username: string): string {
   if (!username || username.startsWith('[')) return 'there';
-  return username.charAt(0).toUpperCase() + username.slice(1);
+  return username
+    .split(/[\s._]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
 }

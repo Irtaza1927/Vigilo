@@ -37,7 +37,7 @@ const PRIVACY_LAYERS = [
   { title: 'No network code', text: 'A check in the build fails if any networking library, fetch call or socket appears anywhere in the source.' },
   { title: 'Network blocked at runtime', text: 'Every HTTP, HTTPS, WebSocket and FTP request from the app is cancelled and counted. The counter is on the Privacy screen.' },
   { title: 'Sandboxed interface', text: 'The window runs in the Chromium sandbox with no Node.js access. It can ask for a scan, never for a command.' },
-  { title: `${PROBES.length} fixed, read-only probes`, text: 'Only a frozen list of PowerShell scripts can run. Each one only reads settings, and the app shows every script in full.' },
+  { title: `${PROBES.length} fixed, read-only probes`, text: 'Only a frozen list of PowerShell scripts can run, and each one only reads settings. The app shows every script in full.' },
 ];
 
 const FAQ = [
@@ -341,6 +341,9 @@ export function Landing({ onOpen }: { onOpen: (bundle: ScanBundle) => void }) {
               </li>
               <li>
                 <a href={`${GITHUB_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer" className="hover:text-ink-100">MIT License</a>
+              </li>
+              <li>
+                <a href="./privacy.html" className="hover:text-ink-100">Privacy Policy</a>
               </li>
             </ul>
           </div>

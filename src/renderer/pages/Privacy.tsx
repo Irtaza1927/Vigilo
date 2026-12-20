@@ -13,7 +13,7 @@ const LAYERS = [
   { icon: Code, title: 'Code Guard', text: 'An automated check fails the build if any network library or web request appears anywhere in the source code.' },
   { icon: WifiOff, title: 'Network Kill Switch', text: 'At runtime, every HTTP, HTTPS, WebSocket or FTP request from the app is cancelled before it leaves. The counter on this page is live.' },
   { icon: Lock, title: 'Sandboxed Interface', text: 'The interface runs in a Chromium sandbox with no Node.js access. It can only ask the system to "run a scan", never to run a command.' },
-  { icon: Terminal, title: 'Read-Only Allowlist', text: 'Only the fixed, read-only PowerShell probes listed below can ever run. They read settings and never change them.' },
+  { icon: Terminal, title: 'Read-Only Allowlist', text: 'Only the fixed, read-only PowerShell probes listed below can run, plus one fixed command that restarts Vigilo as administrator when you click that button. The probes read settings and never change them.' },
 ];
 
 /** renders the privacy proof. */

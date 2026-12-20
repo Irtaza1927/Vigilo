@@ -91,7 +91,7 @@ Vigilo makes four separate guarantees, so no single mistake can leak data:
 1. **Code guard.** `scripts/check-no-network.mjs` fails `npm test` and CI if any network module, HTTP client, `fetch`, `XMLHttpRequest` or `WebSocket` appears in `src/`.
 2. **Runtime kill switch.** The Electron session cancels every `http`, `https`, `ws`, `wss` and `ftp` request. The Privacy Proof screen shows a live counter. Third-party libraries in the bundle (for example three.js loaders) contain network code paths that Vigilo never calls. If one ever ran, the kill switch and the `connect-src 'none'` policy would block it.
 3. **Sandboxed interface.** The UI runs with `sandbox`, `contextIsolation` and no Node.js. It can only call a small typed API, and every IPC call checks that it came from the bundled page.
-4. **Read-only allowlist.** Only the frozen list of PowerShell probes in `src/shared/probes.ts` can run. PowerShell is started by its absolute system path with `-EncodedCommand`, and no user input ever reaches a script. A unit test fails if any probe contains a write verb or a web address.
+4. **Read-only allowlist.** Only the frozen list of PowerShell probes in `src/shared/probes.ts` can run. The one other command is `Start-Process -Verb RunAs` in `src/main/elevate.ts`, which restarts Vigilo through the normal UAC prompt when the user clicks Restart as Administrator. PowerShell is started by its absolute system path with `-EncodedCommand`, and no user input ever reaches a script. A unit test fails if any probe contains a write verb or a web address.
 
 Scan history lives only in the app's data folder (`%APPDATA%\Vigilo\scans`) and can be deleted from the Privacy Proof screen.
 

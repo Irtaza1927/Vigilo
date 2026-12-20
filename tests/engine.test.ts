@@ -124,7 +124,16 @@ describe('accounts', () => {
   it('fails when guest is enabled', () => expect(run('accounts', { accounts: ok({ guest: { name: 'Gast', enabled: true }, minPasswordLength: 14, lockoutThreshold: 5 }) }).status).toBe('fail'));
   it('warns on no lockout', () => expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: 14, lockoutThreshold: 0 }) }).status).toBe('warn'));
   it('passes a strong policy', () => expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: 14, lockoutThreshold: 5 }) }).status).toBe('pass'));
-  it('does not treat a missing length as zero', () => expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: null, lockoutThreshold: 5 }) }).status).toBe('pass'));
+  it('never passes when part of the policy could not be read', () => {
+    expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: null, lockoutThreshold: null, policyError: 'Object reference not set' }) }).status).toBe('unknown');
+    expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: null, lockoutThreshold: '10' }) }).status).toBe('unknown');
+  });
+  it('reads net accounts text values, including Never for no lockout', () => {
+    expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: '0', lockoutThreshold: '10' }) }).status).toBe('fail');
+    const never = run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: '14', lockoutThreshold: 'Never' }) });
+    expect([never.status, never.severity]).toEqual(['warn', 'medium']);
+    expect(run('accounts', { accounts: ok({ guest: { name: 'Guest', enabled: false }, minPasswordLength: '14', lockoutThreshold: '5' }) }).status).toBe('pass');
+  });
 });
 
 describe('startup', () => {
@@ -278,5 +287,13 @@ describe('website fix simulator', () => {
     const r = buildSampleReportFrom(rawWithFixes(new Set(SIM_FIXES.map((f) => f.id))));
     expect([r.summary.score, r.summary.grade, r.attackPaths.length]).toEqual([100, 'A', 0]);
     expect(JSON.stringify(SAMPLE_RAW)).toBe(before);
+  });
+});
+
+describe('real windows regressions', () => {
+  it('explains a failed smb cmdlet when the server service is stopped', () => {
+    const r = run('smb', { smb: ok({ cmdlet: null, cmdletError: 'The file name is too long.', registry: { smb1: 0, requireSigning: null }, smb1ClientStart: 'Missing', serverRunning: false }) });
+    expect(r.status).toBe('pass');
+    expect(r.evidence[0].value).toContain('Server) service is stopped');
   });
 });
