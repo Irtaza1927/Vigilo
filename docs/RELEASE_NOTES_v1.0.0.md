@@ -27,7 +27,7 @@ This build is not code signed yet, so Windows may warn you.
 - **Smart App Control blocks it (only an OK button):** Windows does not allow unsigned apps while Smart App Control is on. You can run Vigilo from source instead (see below). Code signing is planned.
 
 ### Run from source
-Requires Node.js 22 or later.
+Requires Node.js 22 or later. Step by step help for beginners is in the [README](https://github.com/Irtaza1927/Vigilo#option-2-run-from-the-source-code).
 
     git clone https://github.com/Irtaza1927/Vigilo.git
     cd Vigilo
@@ -42,4 +42,4 @@ Check it in PowerShell:
     Get-FileHash .\Vigilo-1.0.0-Windows-Portable.exe -Algorithm SHA256
 
 ### Privacy
-Vigilo blocks its own network access and keeps scan history only on your PC. The full privacy policy is on the Vigilo website and in `public/privacy.html`.
+Vigilo blocks its own network access and keeps scan history only on your PC. Read the full [privacy policy](https://vigilo-azure.vercel.app/privacy.html).
